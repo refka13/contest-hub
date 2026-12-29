@@ -102,3 +102,7 @@ alter table public.contests add column if not exists poster text not null defaul
 alter table public.contest_files add column if not exists slot text not null default 'form' check (slot in ('form', 'poster'));
 alter table public.contest_files drop constraint if exists contest_files_pkey;
 alter table public.contest_files add primary key (contest_id, slot);
+
+-- 신청서 질문과 답변입니다.
+alter table public.contests add column if not exists questions jsonb not null default '[]';
+alter table public.contest_applications add column if not exists answers jsonb not null default '[]';

@@ -31,6 +31,12 @@ export function dday(c, today) {
   return n < 0 ? '마감' : n === 0 ? '오늘 마감' : `D-${n}`;
 }
 export const day = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('ko-KR', { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'short' });
+// 교내대회를 지금 신청할 수 없으면 그 까닭을 돌려줍니다.
+export function applyBlock(c, today) {
+  if (c.ends_on < today) return '신청 마감';
+  if (c.starts_on && c.starts_on > today) return `${day(c.starts_on)}부터 신청 가능`;
+  return c.capacity && c.applicants >= c.capacity ? '정원 마감' : '';
+}
 // 상을 큰 상(대통령상, 국무총리상, 장관상)과 나머지로 나눕니다. 교외대회의 상품(기프티콘, 숙박권 등)은 뺍니다.
 const GOODS = /^상품$|상품권|기프티콘|숙박권|이용권/;
 // 괄호 설명은 빼고, 문장으로 길게 적힌 상은 금액만 남깁니다. 금액도 없으면 원문에서 보게 합니다.

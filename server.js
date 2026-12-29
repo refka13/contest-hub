@@ -18,7 +18,7 @@ app.use((req, res, next) => {
   next();
 });
 // 양식 파일(3MB)과 포스터를 받는 주소만 큰 요청을 허락합니다. 파일은 글자로 바뀌며 3분의 1쯤 커집니다.
-const [small, large] = [express.json({ limit: '50kb' }), express.json({ limit: '6500kb' })];
+const [small, large] = [express.json({ limit: '100kb' }), express.json({ limit: '6500kb' })];
 app.use((req, res, next) => (/^\/api\/contests\/?$|^\/api\/admin\/contests(\/[^/]+)?\/?$/.test(req.path) ? large : small)(req, res, next));
 
 // 학교 와이파이는 전교생이 같은 IP로 보일 수 있어서 넉넉하게 잡습니다.
@@ -51,6 +51,42 @@ function link(v, label) {
   if (s && !/^https?:\/\//i.test(s)) throw new Bad(`'${label}' 칸은 http:// 또는 https://로 시작해야 함`);
   return s;
 }
+// 신청서 질문입니다. 학번과 이름은 항상 받으므로 여기 없습니다.
+function questionList(v) {
+  if (v == null) return [];
+  if (!Array.isArray(v) || v.length > 20) throw new Bad('질문은 20개까지 가능');
+  const ids = new Set();
+  return v.map((q) => {
+    const id = String(q?.id ?? '');
+    if (!/^[a-z0-9]{1,20}$/.test(id) || ids.has(id) || !['short', 'long', 'choice', 'multi'].includes(q.type)) throw new Bad('잘못된 질문');
+    ids.add(id);
+    const label = text(q.label, '질문', 200, true);
+    let options = [];
+    if (q.type === 'choice' || q.type === 'multi') {
+      options = (Array.isArray(q.options) ? q.options : []).map((o) => text(o, '선택지', 100, true));
+      if (options.length < 2 || options.length > 20) throw new Bad(`'${label}' 선택지는 2~20개 필요`);
+      if (new Set(options).size !== options.length) throw new Bad(`'${label}' 선택지 중복`);
+    }
+    return { id, type: q.type, label, required: q.required === true, options };
+  });
+}
+// 질문이 나중에 바뀌어도 알아볼 수 있게 답변에 질문 글을 함께 저장합니다.
+function answerList(questions, given) {
+  return (questions ?? []).map((q) => {
+    const raw = given && Object.hasOwn(given, q.id) ? given[q.id] : '';
+    let value;
+    if (q.type === 'multi') {
+      const picked = Array.isArray(raw) ? raw : [];
+      if (!picked.every((x) => q.options.includes(x))) throw new Bad(`'${q.label}' 답변 확인 필요`);
+      value = q.options.filter((o) => picked.includes(o)).join(', ');
+    } else {
+      value = text(raw, q.label, q.type === 'long' ? 1000 : 200);
+      if (q.type === 'choice' && value && !q.options.includes(value)) throw new Bad(`'${q.label}' 답변 확인 필요`);
+    }
+    if (q.required && !value) throw new Bad(`'${q.label}' 답변 필요`);
+    return { id: q.id, label: q.label, value };
+  });
+}
 function schoolContest(b) {
   const starts_on = date(b.starts_on, '신청 시작일', false);
   const ends_on = date(b.ends_on, '신청 마감일', true);
@@ -69,6 +105,7 @@ function schoolContest(b) {
     summary: text(b.summary, '대회 소개', 2000),
     submit_items: text(b.submit_items, '제출할 것', 500),
     contact: text(b.contact, '문의', 100),
+    questions: questionList(b.questions),
     form_url: link(b.form_url, '드라이브 주소'),
   };
 }
@@ -172,6 +209,7 @@ app.post('/api/contests/:id/apply', writeLimit, h(async (req, res) => {
       name: text(b.name, '이름', 20, true),
       members: c.is_team ? text(b.members, '팀원', 200, true) : '',
       message: text(b.message, '하고 싶은 말', 500),
+      answers: answerList(c.questions, b.answers),
     });
   } catch (e) {
     if (e.code === 'DUPLICATE') throw new Bad('이미 신청한 학번', 409);

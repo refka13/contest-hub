@@ -8,7 +8,7 @@ export class StoreError extends Error {
 
 const DEFAULTS = {
   status: 'pending', category: '', host: '', target: '', starts_on: null, event_info: '',
-  award: '', summary: '', submit_items: '', criteria: '', contact: '', form_url: '', form_file: '', poster: '',
+  award: '', summary: '', submit_items: '', criteria: '', contact: '', form_url: '', form_file: '', poster: '', questions: [],
   capacity: null, is_team: false, source_id: null, source_url: '', fetched_at: null,
 };
 

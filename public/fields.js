@@ -1,4 +1,5 @@
 import { el } from './common.js';
+import { questionEditor } from './questions.js';
 
 const SUBJECTS = ['국어', '영어', '수학', '사회', '역사', '과학', '정보', '기술·가정', '음악', '미술', '체육', '한문·제2외국어', '진로', '독서·글쓰기', '기타'];
 const FILE_TYPES = '.hwp,.hwpx,.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png';
@@ -65,7 +66,8 @@ export function contestFields(c = {}) {
       el('label', {}, '드라이브 주소', input('form_url', c.form_url, { type: 'url', maxlength: 500, placeholder: 'https://drive.google.com/...' })),
       el('label', {}, c.form_file ? `파일 바꾸기 (지금: ${c.form_file})` : '파일 올리기', el('input', { type: 'file', name: 'file', accept: FILE_TYPES })),
       c.form_file && el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'remove_file' }), '올린 파일 지우기')),
-    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'is_team', checked: c.is_team }), '팀으로 참가하는 대회 (정원은 팀 수 기준)')];
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'is_team', checked: c.is_team }), '팀으로 참가하는 대회 (정원은 팀 수 기준)'),
+    questionEditor(c.questions)];
 }
 
 const base64 = (file) => new Promise((done, fail) => {
@@ -81,7 +83,7 @@ export async function contestValues(form) {
   const poster = await form.elements.poster_file.ready;
   f.delete('poster_file');
   return {
-    ...Object.fromEntries(f), poster: poster ? poster.slice(poster.indexOf(',') + 1) : null, remove_poster: f.has('remove_poster'), is_team: f.has('is_team'), remove_file: f.has('remove_file'),
+    ...Object.fromEntries(f), poster: poster ? poster.slice(poster.indexOf(',') + 1) : null, remove_poster: f.has('remove_poster'), is_team: f.has('is_team'), questions: form.querySelector('.question-editor').read(), remove_file: f.has('remove_file'),
     file: file?.name ? { name: file.name, data: await base64(file) } : null,
   };
 }

@@ -93,6 +93,25 @@ html { scroll-behavior: smooth; }
 .poster { display: block; max-width: min(100%, 28rem); height: auto; margin: 1.5rem auto; border-radius: 12px; border: 1px solid var(--line); }
 .poster-preview { max-width: 12rem; border-radius: 8px; border: 1px solid var(--line); }
 
+/* 신청서 질문 만들기 */
+.form .questions, .form .options ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.form .question { display: grid; gap: .8rem; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--board); border-radius: 10px; }
+.question-head { display: grid; grid-template-columns: 1fr 10.5rem; gap: .6rem; }
+.question-foot { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.question-foot .check { margin-right: auto; }
+.form .options { display: grid; gap: .6rem; }
+.form .options ol { gap: .5rem; }
+.form .options li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+
+/* 신청서: 질문마다 카드 한 장 */
+.form .form-card, .form-head { display: grid; gap: .7rem; min-width: 0; margin: 0; padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.form-head { margin-top: 1rem; border-top: 10px solid var(--board); }
+.form-head h1, .form-head p { margin: 0; }
+.form .form-card legend { float: left; width: 100%; padding: 0; }
+.form .form-card legend + * { clear: both; }
+.must { color: var(--red); font-size: .85rem; font-weight: 400; }
+.apply-go { font-size: 1.1rem; padding: .8rem 2rem; }
+
 /* 대회 카드 */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }
 .cards li { display: grid; }
@@ -184,6 +203,7 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 
 @media (max-width: 40rem) {
+  .question-head { grid-template-columns: 1fr; }
   .welcome-main { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 2rem; align-content: center; }
   .seal { order: -1; width: min(12rem, 28vh); }
   .welcome h1 { font-size: 3.4rem; }
