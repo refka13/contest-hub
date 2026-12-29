@@ -64,6 +64,8 @@ export function awardLine(c) {
   return el('span', {}, ...top.map((t) => el('strong', { class: 'big-award' }, t)),
     ...rest.flatMap((p, i) => [i > 0 && ', ', isSpecial(p) ? el('span', { class: 'special-award' }, p) : p]));
 }
+// "굿노벨 (GoodNovel)"처럼 괄호가 붙은 주최자는 이름만 남깁니다.
+export const hostName = (c) => c.host.replace(/\s*\([^()]*\)/g, '').trim() || c.host;
 export const kindName = (c) => (c.kind === 'school' ? '교내' : '교외');
 // 분야마다 색을 다르게 합니다. 목록에 없는 분야(교내대회에서 직접 적은 것)는 기본색입니다.
 const SUBJECT = [[/문학|글쓰기|국어|독서/, 'words'], [/과학|수학|IT|코딩|영어|학문/, 'science'], [/아이디어|창업|발명/, 'idea']];

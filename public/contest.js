@@ -1,4 +1,4 @@
-import { api, el, day, dday, tag, visitor, subject, awardLine } from './common.js';
+import { api, el, day, dday, tag, visitor, subject, awardLine, hostName } from './common.js';
 
 const page = document.getElementById('page');
 const id = new URLSearchParams(location.search).get('id') ?? '';
@@ -57,7 +57,7 @@ function render(c, today) {
   page.replaceChildren(...[
     el('p', { class: 'meta' }, tag(c), el('strong', {}, dday(c, today)), subject(c.category)),
     el('h1', {}, c.title),
-    c.host && el('p', { class: 'muted' }, `${school ? '담당' : '주최'} ${c.host}`),
+    c.host && el('p', { class: 'muted' }, hostName(c)),
     c.award && el('section', { class: 'certificate' }, el('h2', {}, '상'), el('p', { class: 'pre' }, awardLine(c))),
     el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
     lines('대회 소개', c.summary), lines('심사 기준', c.criteria),

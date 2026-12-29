@@ -1,4 +1,4 @@
-import { api, el, day, dday, tag, shortTarget, subject, awards, awardLine } from './common.js';
+import { api, el, day, dday, tag, shortTarget, subject, awards, awardLine, hostName } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
@@ -11,7 +11,7 @@ function row(c) {
     el('span', { class: 'what' },
       el('span', { class: 'labels' }, c.kind === 'school' && tag(c), subject(c.category)),
       el('span', { class: 'name' }, c.title),
-      c.host && el('small', { class: 'host' }, `${c.kind === 'school' ? '담당' : '주최'} ${c.host}`),
+      c.host && el('small', { class: 'host' }, hostName(c)),
       el('span', { class: 'fact' }, el('b', {}, '대상'), shortTarget(c) || '대회 페이지에서 확인'),
       el('span', { class: 'fact' }, el('b', {}, '상'), el('span', { class: 'clip' }, awardLine(c))),
       el('small', { class: 'seen' }, `${c.viewers}명이 봤어요`)),
@@ -48,7 +48,7 @@ function pickCard(c) {
   return el('a', { href: `/contest?id=${c.id}` },
     el('span', { class: 'pick-info' },
       el('strong', { class: 'pick-title' }, c.title),
-      c.host && el('span', { class: 'pick-host' }, `${c.kind === 'school' ? '담당' : '주최'} ${c.host}`),
+      c.host && el('span', { class: 'pick-host' }, hostName(c)),
       el('span', { class: 'pick-facts' },
         el('span', {}, el('b', {}, '대상'), shortTarget(c) || '대회 페이지에서 확인'),
         el('span', {}, el('b', {}, '마감'), `${day(c.ends_on)} `, el('em', {}, dday(c, data.today)))),
