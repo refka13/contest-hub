@@ -50,6 +50,15 @@ async function shrink(file) {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
+// 이 비밀번호를 아는 사람은 이 대회의 신청자만 볼 수 있습니다.
+function managerField(c) {
+  const password = el('input', { type: 'password', name: 'manage_password', minlength: 8, maxlength: 72, autocomplete: 'new-password' });
+  return el('fieldset', {}, el('legend', {}, '담당자 비밀번호'),
+    el('p', { class: 'muted' }, '대회 페이지의 담당자 메뉴에서 신청자를 보고 엑셀로 받을 때 사용. 다른 곳에서 쓰는 비밀번호는 피하기'),
+    el('label', {}, c.can_manage ? '비밀번호 바꾸기 (비우면 그대로)' : '비밀번호 (8자 이상, 비우면 관리자만 확인 가능)', password),
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', onchange: (e) => { password.type = e.target.checked ? 'text' : 'password'; } }), '비밀번호 보기'));
+}
+
 export function contestFields(c = {}) {
   return [...FIELDS.map(([name, label, attrs]) => el('label', {}, attrs.required ? `${label} (필수)` : label, input(name, c[name] ?? '', attrs))),
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'is_team', checked: c.is_team }), '팀으로 참가하는 대회 (정원은 팀 수 기준)'),
@@ -59,7 +68,7 @@ export function contestFields(c = {}) {
       el('label', {}, '드라이브 주소', input('form_url', c.form_url, { type: 'url', maxlength: 500, placeholder: 'https://drive.google.com/...' })),
       el('label', {}, c.form_file ? `파일 바꾸기 (지금: ${c.form_file})` : '파일 올리기', el('input', { type: 'file', name: 'file', accept: FILE_TYPES })),
       c.form_file && el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'remove_file' }), '올린 파일 지우기')),
-    questionEditor(c.questions)];
+    questionEditor(c.questions), managerField(c)];
 }
 
 const base64 = (file) => new Promise((done, fail) => {

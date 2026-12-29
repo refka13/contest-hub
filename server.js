@@ -1,6 +1,7 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { store } from './store.js';
 import { fetchExternal, todayKST } from './importer.js';
@@ -119,6 +120,23 @@ function schoolContest(b) {
   };
 }
 
+// 담당자 비밀번호는 원래 글자를 알 수 없게 바꿔서 저장합니다.
+const stretch = promisify(scrypt);
+async function managerHash(v) {
+  const password = typeof v === 'string' ? v : '';
+  if (!password) return '';
+  if (password.length < 8 || password.length > 72) throw new Bad('담당자 비밀번호는 8~72자 필요');
+  const salt = randomBytes(16);
+  return `${salt.toString('hex')}:${(await stretch(password, salt, 32)).toString('hex')}`;
+}
+async function managerOk(password, saved) {
+  if (typeof password !== 'string' || !password || password.length > 72 || !saved) return false;
+  const [salt, key] = saved.split(':').map((x) => Buffer.from(x, 'hex'));
+  return timingSafeEqual(await stretch(password, salt, 32), key);
+}
+// 화면으로 보내는 대회 정보에서는 비밀번호 값을 항상 뺍니다.
+const safe = ({ manage_hash, ...c }) => ({ ...c, can_manage: Boolean(manage_hash) });
+
 const FILE_MAX = 3 * 1024 * 1024;
 function formFile(f) {
   if (!f) return null;
@@ -141,18 +159,19 @@ const version = (file) => createHash('sha256').update(file.data).digest('hex').s
 // 파일 저장에 실패하면 파일 없는 대회가 남지 않게 되돌립니다.
 async function insertContest(body) {
   const [data, file, poster] = [schoolContest(body), formFile(body.file), posterFile(body.poster)];
-  const row = await store.insert({ ...data, form_file: file?.name ?? '', poster: poster ? version(poster) : '' });
+  const manage_hash = await managerHash(body.manage_password);
+  const row = await store.insert({ ...data, manage_hash, form_file: file?.name ?? '', poster: poster ? version(poster) : '' });
   try {
     if (file) await store.saveFile(row.id, 'form', file);
     if (poster) await store.saveFile(row.id, 'poster', poster);
   } catch (e) { await store.remove(row.id); throw e; }
-  return row;
+  return safe(row);
 }
 
 // ===== 학생 =====
 app.get('/healthz', (req, res) => res.json({ status: 'ok' }));
 
-const publicView = ({ linkers, fetched_at, source_id, created_at, ...c }) => c;
+const publicView = ({ linkers, fetched_at, source_id, created_at, ...c }) => safe(c);
 app.get('/api/contests', h(async (req, res) => {
   const rows = await store.list({ status: 'published', endsFrom: todayKST() });
   res.json({ today: todayKST(), contests: rows.map(publicView) });
@@ -248,6 +267,16 @@ app.post('/api/applications/cancel', codeLimit, h(async (req, res) => {
   res.status(204).end();
 }));
 
+// ===== 대회 담당자 =====
+// 신청 번호는 취소할 때 쓰는 비밀 값이라 보여 주지 않습니다.
+const applicants = async (id) => (await store.applications(id)).map(({ code, ...a }) => a);
+const managerLimit = limit(15, 20, { skipSuccessfulRequests: true, requestWasSuccessful: (req, res) => res.statusCode !== 401 });
+app.post('/api/contests/:id/manage', managerLimit, h(async (req, res) => {
+  const c = await published(req.params.id);
+  if (!(await managerOk(req.body?.password, c.manage_hash))) throw new Bad('비밀번호 불일치', 401);
+  res.set('Cache-Control', 'no-store').json({ contest: publicView(c), applications: await applicants(c.id) });
+}));
+
 // ===== 관리자 =====
 const sha = (s) => createHash('sha256').update(s).digest();
 const admin = express.Router();
@@ -260,7 +289,7 @@ admin.use((req, res, next) => {
 });
 admin.param('id', (req, res, next, id) => (UUID.test(id) ? next() : next(new Bad('대회를 찾을 수 없음', 404))));
 
-admin.get('/contests', h(async (req, res) => res.json({ today: todayKST(), storage: store.name, contests: await store.list() })));
+admin.get('/contests', h(async (req, res) => res.json({ today: todayKST(), storage: store.name, contests: (await store.list()).map(safe) })));
 admin.post('/contests', h(async (req, res) => res.status(201).json(await insertContest(req.body ?? {}))));
 admin.put('/contests/:id', h(async (req, res) => {
   const c = await store.get(req.params.id);
@@ -268,10 +297,11 @@ admin.put('/contests/:id', h(async (req, res) => {
   if (c.kind !== 'school') throw new Bad('교외대회는 공개 여부만 변경 가능');
   const b = req.body ?? {};
   const [data, file, poster] = [schoolContest(b), formFile(b.file), posterFile(b.poster)];
+  const manage_hash = await managerHash(b.manage_password) || (c.manage_hash ?? '');
   if (file) await store.saveFile(c.id, 'form', file);
   if (poster) await store.saveFile(c.id, 'poster', poster);
   await store.update(c.id, {
-    ...data,
+    ...data, manage_hash,
     form_file: file?.name ?? (b.remove_file === true ? '' : c.form_file ?? ''),
     poster: poster ? version(poster) : b.remove_poster === true ? '' : c.poster ?? '',
   });
@@ -298,8 +328,7 @@ admin.delete('/contests/:id', h(async (req, res) => {
   res.status(204).end();
 }));
 admin.get('/contests/:id/applications', h(async (req, res) => {
-  const rows = await store.applications(req.params.id);
-  res.json(rows.map(({ code, ...a }) => a));
+  res.json(await applicants(req.params.id));
 }));
 
 let importing = null;

@@ -131,6 +131,9 @@ html { scroll-behavior: smooth; }
 .form .form-notice h2 { font-size: 1rem; }
 .form .form-notice p { overflow-wrap: anywhere; }
 
+.manage { display: grid; gap: 1rem; margin-top: 1rem; }
+.manage > button { justify-self: start; }
+
 /* 대회 카드 */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }
 .cards li { display: grid; }

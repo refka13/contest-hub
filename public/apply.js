@@ -28,7 +28,7 @@ function render(c, today) {
     ...fields,
     others.every((q) => q.type === 'notice') && card(['하고 싶은 말'], el('textarea', { name: 'message', maxlength: 500, rows: 3 })),
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }),
-      '대회 운영을 위해 담당 선생님과 관리자가 학번, 이름, 답변을 보는 것에 동의 (동의하지 않으면 사이트 신청 불가)'),
+      '대회 운영을 위해 대회 담당자와 관리자가 학번, 이름, 답변을 보는 것에 동의 (동의하지 않으면 사이트 신청 불가)'),
     msg, button);
   const pick = (name) => {
     showPart(others, fields, name);

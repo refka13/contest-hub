@@ -106,3 +106,6 @@ alter table public.contest_files add primary key (contest_id, slot);
 -- 신청서 질문과 답변입니다.
 alter table public.contests add column if not exists questions jsonb not null default '[]';
 alter table public.contest_applications add column if not exists answers jsonb not null default '[]';
+
+-- 담당자 비밀번호를 바꿔서 저장한 값입니다.
+alter table public.contests add column if not exists manage_hash text not null default '';

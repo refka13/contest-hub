@@ -52,6 +52,7 @@ function render(c, today) {
     school && (block ? el('p', { class: 'notice' }, block)
       : el('p', {}, el('a', { class: 'button primary apply-go', href: `/apply?id=${c.id}` }, '신청하기'))),
     school && el('p', {}, el('a', { href: '/my' }, '이미 신청했다면 확인하거나 취소하기')),
+    c.can_manage && el('p', {}, el('a', { href: `/manage?id=${c.id}` }, '담당자: 신청자 보기')),
     el('p', { class: 'muted' }, `${c.viewers}명 조회`),
   ].flat().filter(Boolean));
 }
