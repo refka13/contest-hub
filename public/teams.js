@@ -1,9 +1,8 @@
 import { day, el } from './common.js';
 
 // 팀원 모집 화면들이 함께 쓰는 조각입니다.
-export const GOALS = ['상 타기', '끝까지 내기', '한번 해보기'];
-export const ROLES = [['자료 조사'], ['글쓰기'], ['발표'], ['만들기', '만들기 (코딩, 영상, 디자인)']];
-export const REQUEST_STATUS = { waiting: '확인 전', accepted: '3일 가합류', member: '정식 팀원', expired: '3일 지나 자동으로 빠짐', rejected: '거절', removed: '팀에서 뺌', left: '팀에서 나감' };
+export const PACES = [['가볍게', '가볍게 (경험 삼아 끝까지 내기)'], ['꾸준히', '꾸준히 (정한 날은 꼭 모이기)'], ['빡세게', '빡세게 (상 타기 목표, 시간 많이 쓰기)']];
+export const REQUEST_STATUS = { waiting: '확인 전', accepted: '팀원', member: '팀원, 아이디어 열림', rejected: '거절', removed: '팀에서 뺌', left: '팀에서 나감' };
 export const GRADES = [1, 2, 3];
 export const gradesText = (t) => (t.grades.length === 3 ? '전 학년' : `${t.grades.join('·')}학년만`);
 
@@ -23,16 +22,17 @@ export const who = () => [
 
 export const facts = (rows) => el('dl', {}, ...rows.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', {}, k), el('dd', { class: 'pre' }, v)]));
 export const teamFacts = (t) => facts([
-  ['모집 학년', gradesText(t)], ['쓴 사람', `${t.grade}학년`], ['목표', t.goal],
-  ['맡을 일', t.owner_role && `${t.owner_role} (모집한 사람)`], ['미리 해둔 것', t.owner_done],
+  ['모집 학년', gradesText(t)], ['쓴 사람', `${t.grade}학년`], ['페이스', `${t.pace}, ${t.pace_note}`],
+  ['입장 퀘스트', t.quest], ['미리 해둔 것', t.owner_done],
   ['인원', `${t.size}명 구함, ${t.joined}명 참가`], ['모집 마감', `${day(t.until)}까지`]]);
 
 // 모집 글 카드. 대회 페이지와 첫 화면에서 씁니다.
 export const teamCard = (t, title) => el('li', {}, el('a', { href: `/join?id=${t.id}` },
   el('span', { class: 'when' }, el('strong', { class: t.state !== '모집 중' && 'off' }, t.state === '모집 중' ? `${t.size - t.joined}명 구함` : t.state), el('small', {}, `${day(t.until)}까지`)),
-  el('span', { class: 'labels' }, el('span', { class: 'subject' }, gradesText(t)), el('span', { class: 'subject' }, `목표: ${t.goal}`)),
+  el('span', { class: 'labels' }, el('span', { class: 'subject' }, gradesText(t)), el('span', { class: 'subject' }, t.pace)),
   el('span', { class: 'name' }, t.topic),
   title && el('small', { class: 'host' }, title),
+  el('small', { class: 'host' }, t.pace_note),
   el('small', { class: 'seen' }, `${t.grade}학년이 모집, ${t.interested}명 관심`)));
 
 export const codeBox = (title, code, ...notes) => {

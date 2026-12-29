@@ -142,6 +142,8 @@ html { scroll-behavior: smooth; }
 .teams { margin-top: 2.5rem; }
 .teams .group-row h2 { margin: 0; }
 .cards .when .off { color: var(--muted, #566961); }
+.quest .actions { margin-top: .6rem; }
+.quest .actions button { padding: .35rem .8rem; font-size: .9rem; font-weight: 400; text-align: left; }
 .interest { margin: 1.5rem 0; }
 .interest > p { margin: 0 0 .6rem; }
 .interest [role=status] { font-size: 1.15rem; font-weight: 700; }

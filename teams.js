@@ -1,14 +1,11 @@
 // 대회에 같이 나갈 팀원 모집입니다.
-// 큰 주제와 모집 공지는 모두에게, 팀 공지는 가합류한 사람부터, 진짜 아이디어는 정식 팀원에게만 보냅니다.
-// 신청 상태: waiting(확인 전) > accepted(3일 가합류) > member(정식 팀원). expired(기한 지남)는 저장하지 않고 날짜로 셉니다.
+// 큰 주제와 모집 공지는 모두에게, 팀 공지는 받은 팀원에게, 진짜 아이디어는 모집한 사람이 열어 준 팀원에게만 보냅니다.
+// 신청 상태: waiting(확인 전) > accepted(팀원) > member(아이디어까지 열린 팀원)
 import { randomInt } from 'node:crypto';
 
-const GOALS = ['상 타기', '끝까지 내기', '한번 해보기'];
-const ROLES = ['자료 조사', '글쓰기', '발표', '만들기'];
+const PACES = ['가볍게', '꾸준히', '빡세게'];
 const CODE = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode = () => Array.from({ length: 10 }, () => CODE[randomInt(CODE.length)]).join('');
-const DAY = 24 * 3600_000;
-const kstDate = (ms) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
 
 // 두 글이 얼마나 비슷한지 0~100으로 셉니다. 띄어쓰기와 기호는 빼고 두 글자씩 비교합니다.
 export function similar(a, b) {
@@ -32,29 +29,25 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
   const grade = (v) => { if (![1, 2, 3].includes(v)) throw new Bad('학년 선택 필요'); return v; };
   const studentNo = (v) => { const s = text(v, '학번', 10, true); if (!/^\d{4,10}$/.test(s)) throw new Bad('학번은 숫자만 가능 (예: 20315)'); return s; };
   const accepted = (requests) => requests.filter((r) => ['accepted', 'member'].includes(r.status));
-  const due = (r) => (r.decided_at ? kstDate(Date.parse(r.decided_at) + 3 * DAY) : null);
-  // 가합류 3일 안에 해온 것을 안 내면 빠집니다. 냈으면 모집한 사람이 늦게 확인해도 빠지지 않습니다.
-  const load = async (ids) => (await store.teamRequests(ids))
-    .map((r) => (r.status === 'accepted' && !r.report && due(r) < todayKST() ? { ...r, status: 'expired' } : r));
   const interest = async (id) => (await store.teamInterests([id]))[0]?.n ?? 0;
   const group = async (posts) => {
     const ids = posts.map((p) => p.id);
-    const [all, likes] = ids.length ? await Promise.all([load(ids), store.teamInterests(ids)]) : [[], []];
+    const [all, likes] = ids.length ? await Promise.all([store.teamRequests(ids), store.teamInterests(ids)]) : [[], []];
     return posts.map((p) => [p, all.filter((r) => r.post_id === p.id), likes.find((l) => l.post_id === p.id)?.n ?? 0]);
   };
   const state = (p, requests) => (p.status === 'pending' ? '관리자 확인 중' : p.status === 'hidden' ? '숨김'
     : accepted(requests).length >= p.size ? '모집 완료' : p.closed || p.until < todayKST() ? '모집 마감' : '모집 중');
   // 여기 적은 것만 밖으로 나갑니다. 아이디어, 팀 공지, 이름, 학번은 넣지 않습니다.
   const open = (p, requests, interested) => ({
-    id: p.id, contest_id: p.contest_id, topic: p.topic, notice: p.notice, question: p.question, goal: p.goal, grade: p.grade, grades: p.grades,
-    owner_role: p.owner_role, owner_done: p.owner_done, interested,
+    id: p.id, contest_id: p.contest_id, topic: p.topic, notice: p.notice, pace: p.pace, pace_note: p.pace_note, quest: p.quest, grade: p.grade, grades: p.grades,
+    owner_done: p.owner_done, interested,
     size: p.size, until: p.until, joined: accepted(requests).length, state: state(p, requests),
   });
   const team = (req) => { if (!UUID.test(req.params.team)) throw new Bad('모집 글을 찾을 수 없음', 404); return req.params.team; };
   const publicPost = async (req) => {
     const p = await store.getTeamPost(team(req));
     if (p?.status !== 'published') throw new Bad('모집 글을 찾을 수 없음', 404);
-    return [p, await published(p.contest_id), await load([p.id])];
+    return [p, await published(p.contest_id), await store.teamRequests([p.id])];
   };
 
   // ===== 누구나 =====
@@ -93,8 +86,8 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
       grade: grade(b.grade), grades,
       contest_id: c.id, code: newCode(), until, size, student_no: studentNo(b.student_no), name: text(b.name, '이름', 20, true),
       topic: text(b.topic, '큰 주제', 60, true), notice: text(b.notice, '모집 공지', 1000, true),
-      question: text(b.question, '신청자에게 할 질문', 200, true), goal: one(b.goal, GOALS, '목표'),
-      owner_role: one(b.owner_role, ROLES, '내가 맡을 일'), owner_done: long(b.owner_done, '미리 해둔 것', 5, 200),
+      pace: one(b.pace, PACES, '페이스'), pace_note: text(b.pace_note, '모이는 때', 60, true), quest: long(b.quest, '입장 퀘스트', 5, 300),
+      owner_done: text(b.owner_done, '미리 해둔 것', 200),
       idea: long(b.idea, '진짜 아이디어', 20, 2000), team_notice: text(b.team_notice, '팀 공지', 1000),
     };
     const mine = await store.teamPosts({ contest_id: c.id });
@@ -114,8 +107,7 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
     if (b.agree !== true) throw new Bad('개인정보 이용 동의 필요');
     const request = {
       post_id: p.id, code: newCode(), grade: grade(b.grade), student_no: studentNo(b.student_no), name: text(b.name, '이름', 20, true),
-      role: one(b.role, ROLES, '맡을 일'), goal: one(b.goal, GOALS, '목표'),
-      answer: long(b.answer, '질문 답변', 20, 1000), promise: long(b.promise, '3일 안에 해올 것', 5, 200),
+      answer: long(b.answer, '입장 퀘스트', 10, 1000),
     };
     if (!p.grades.includes(request.grade)) throw new Bad(`${p.grades.join('·')}학년만 모집`);
     if (request.student_no === p.student_no) throw new Bad('본인이 쓴 모집 글');
@@ -143,25 +135,24 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
   }
   async function view(req) {
     const { post, request } = await byCode(req);
-    const requests = await load([post.id]);
+    const requests = await store.teamRequests([post.id]);
     const base = { team: open(post, requests, await interest(post.id)), contest: { id: post.contest_id, title: (await store.get(post.contest_id)).title } };
     if (!request) {
       return { ...base, me: 'owner', idea: post.idea, team_notice: post.team_notice, closed: post.closed, written_at: post.created_at,
         // 친한 사람만 골라 받지 않도록, 받기 전에는 이름과 학번을 보내지 않습니다.
         requests: requests.filter((r) => r.status !== 'rejected').map((r) => ({
-          id: r.id, status: r.status, grade: r.grade, role: r.role, goal: r.goal, answer: r.answer, promise: r.promise,
-          ...(r.status !== 'waiting' && { name: r.name, student_no: r.student_no, due: due(r), report: r.report, opened_at: r.opened_at }),
+          id: r.id, status: r.status, grade: r.grade, answer: r.answer,
+          ...(r.status !== 'waiting' && { name: r.name, student_no: r.student_no, opened_at: r.opened_at }),
         })) };
     }
-    const mine = { ...base, me: 'member', status: request.status, promise: request.promise };
-    const { status } = requests.find((r) => r.id === request.id); // 기한이 지났는지까지 센 상태
-    mine.status = status;
+    const mine = { ...base, me: 'member', status: request.status };
+    const { status } = request;
     if (!['accepted', 'member'].includes(status) || post.status !== 'published') return mine;
     const full = status === 'member';
     if (full && !request.opened_at) await store.updateTeamRequest(request.id, { opened_at: new Date().toISOString() });
-    return { ...mine, due: due(request), report: request.report, team_notice: post.team_notice,
+    return { ...mine, team_notice: post.team_notice,
       ...(full && { idea: post.idea, written_at: post.created_at }), owner: { name: post.name, grade: post.grade },
-      members: accepted(requests).map((r) => ({ name: r.name, grade: r.grade, role: r.role, trial: r.status === 'accepted' })) };
+      members: accepted(requests).map((r) => ({ name: r.name, grade: r.grade })) };
   }
   app.post('/api/team/view', codeLimit, h(async (req, res) => { res.set('Cache-Control', 'no-store').json(await view(req)); }));
   // 받기를 빠르게 두 번 눌러도 인원을 넘지 않도록 한 번에 하나씩 처리합니다.
@@ -169,21 +160,13 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
   const inTurn = (work) => { const run = turn.then(work); turn = run.catch(() => {}); return run; };
   app.post('/api/team/decide', codeLimit, h((req, res) => inTurn(async () => {
     const post = await owner(req);
-    const requests = await load([post.id]);
+    const requests = await store.teamRequests([post.id]);
     const r = requests.find((x) => x.id === req.body.request);
     const next = req.body.status;
-    const can = { waiting: ['accepted', 'rejected'], accepted: r?.report ? ['member', 'removed'] : ['removed'], member: ['removed'] }[r?.status] ?? [];
+    const can = { waiting: ['accepted', 'rejected'], accepted: ['member', 'removed'], member: ['removed'] }[r?.status] ?? [];
     if (!can.includes(next)) throw new Bad('이미 처리한 신청. 새로 불러오기 필요', 409);
     if (next === 'accepted' && accepted(requests).length >= post.size) throw new Bad('구하는 인원이 다 참', 409);
     await store.updateTeamRequest(r.id, { status: next, ...(['accepted', 'rejected'].includes(next) && { decided_at: new Date().toISOString() }) });
-    res.json(await view(req));
-  })));
-  // 가합류한 사람이 3일 안에 약속한 것을 해왔다고 알립니다.
-  app.post('/api/team/report', codeLimit, h((req, res) => inTurn(async () => {
-    const { post, request } = await byCode(req);
-    const now = request && (await load([post.id])).find((r) => r.id === request.id)?.status;
-    if (now !== 'accepted' || post.status !== 'published') throw new Bad(now === 'expired' ? '3일이 지나 자동으로 빠짐' : '가합류 중에만 가능');
-    await store.updateTeamRequest(request.id, { report: long(req.body.report, '해온 것', 5, 1000) });
     res.json(await view(req));
   })));
   app.post('/api/team/notice', codeLimit, h(async (req, res) => {

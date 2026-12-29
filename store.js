@@ -133,7 +133,7 @@ function fileStore() {
     async findTeamRequest(code) { return db.team_requests.find((r) => r.code === code) ?? null; },
     async insertTeamRequest(data) {
       if (db.team_requests.some((r) => r.post_id === data.post_id && r.student_no === data.student_no)) throw new StoreError('DUPLICATE');
-      db.team_requests.push({ status: 'waiting', report: '', decided_at: null, opened_at: null, ...data, id: randomUUID(), created_at: new Date().toISOString() });
+      db.team_requests.push({ status: 'waiting', decided_at: null, opened_at: null, ...data, id: randomUUID(), created_at: new Date().toISOString() });
       save();
     },
     async updateTeamRequest(id, data) { Object.assign(db.team_requests.find((r) => r.id === id) ?? {}, data); save(); },
