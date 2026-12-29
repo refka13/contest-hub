@@ -91,7 +91,7 @@ function render(c, today) {
       : before ? el('p', { class: 'notice' }, `${day(c.starts_on)}부터 신청할 수 있어요.`)
       : full ? el('p', { class: 'notice' }, '정원이 다 찼어요.') : applyForm(c)),
     school && el('p', {}, el('a', { href: '/my' }, '이미 신청했다면 확인하거나 취소하기')),
-    el('p', { class: 'muted' }, `${c.viewers}명이 봤어요`),
+    el('p', { class: 'muted' }, `${c.viewers}명 조회`),
   ].flat().filter(Boolean));
 }
 

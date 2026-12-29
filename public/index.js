@@ -4,18 +4,20 @@ const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
 let kind = '';
 
-function row(c) {
+// 과목 칸 안에서는 과목 라벨이 겹치므로, 여러 과목이 섞이는 칸(mixed)에서만 붙입니다.
+function card(c, mixed) {
   const label = dday(c, data.today);
   const urgent = label === '오늘 마감' || /^D-[1-3]$/.test(label);
+  const school = c.kind === 'school';
   return el('li', {}, el('a', { href: `/contest?id=${c.id}` },
-    el('span', { class: 'what' },
-      el('span', { class: 'labels' }, c.kind === 'school' && tag(c), subject(c.category)),
-      el('span', { class: 'name' }, c.title),
-      c.host && el('small', { class: 'host' }, hostName(c)),
+    el('span', { class: 'when' }, el('strong', { class: urgent && 'urgent' }, label), el('small', {}, `${day(c.ends_on)}까지`)),
+    (school || mixed) && el('span', { class: 'labels' }, school && tag(c), mixed && subject(c.category)),
+    el('span', { class: 'name' }, c.title),
+    c.host && el('small', { class: 'host' }, hostName(c)),
+    el('span', { class: 'facts' },
       el('span', { class: 'fact' }, el('b', {}, '대상'), shortTarget(c) || '대회 페이지에서 확인'),
-      el('span', { class: 'fact' }, el('b', {}, '상'), el('span', { class: 'clip' }, awardLine(c))),
-      el('small', { class: 'seen' }, `${c.viewers}명이 봤어요`)),
-    el('span', { class: 'when' }, el('strong', { class: urgent && 'urgent' }, label), el('small', {}, `${day(c.ends_on)}까지`))));
+      el('span', { class: 'fact' }, el('b', {}, '상'), el('span', { class: 'clip' }, awardLine(c)))),
+    el('small', { class: 'seen' }, `${c.viewers}명 조회`)));
 }
 
 // 과목별로 묶습니다. 교내대회가 있는 과목이 먼저, 그다음은 대회가 많은 순서입니다.
@@ -65,20 +67,20 @@ function pickCard(c) {
 
 const LATER = 50; // 마감이 이만큼 이상 남은 대회는 맨 아래에 따로 모읍니다.
 const forHighSchool = (c) => c.kind === 'school' || /누구나|고등학생|청소년/.test(c.target);
-const section = (name, cls, note, cs) => el('section', {},
-  el('h2', { class: `group ${cls}` }, name, el('small', {}, `${cs.length}개${note}`)), el('ul', { class: 'rows' }, ...cs.map(row)));
+const section = (name, cls, note, cs, mixed = false) => el('section', {},
+  el('h2', { class: `group ${cls}` }, name, el('small', {}, `${cs.length}개${note}`)), el('ul', { class: 'cards' }, ...cs.map((c) => card(c, mixed))));
 
 function render() {
   const word = $('search').value.trim().toLowerCase();
   const category = $('category').value;
   const shown = data.contests.filter((c) => (!kind || c.kind === kind) && (!category || c.category === category)
     && (!word || `${c.title} ${c.host}`.toLowerCase().includes(word)));
-  $('count').textContent = shown.length ? `대회 ${shown.length}개, 과목마다 곧 마감되는 대회 먼저, 그다음은 추천순` : '';
+  $('count').textContent = shown.length ? `대회 ${shown.length}개, 곧 마감 먼저, 나머지는 추천순` : '';
   const later = shown.filter((c) => daysLeft(c.ends_on, data.today) >= LATER);
   const soon = shown.filter((c) => !later.includes(c));
   $('list').replaceChildren(...(shown.length ? [
     ...groups(soon).map(([name, cs]) => section(name, subject(name).className, '', sorted(cs))),
-    ...(later.length ? [section('아직 여유 있는 대회', 'later', `, ${LATER}일 이상 남았어요`, later)] : []),
+    ...(later.length ? [section('여유 있는 대회', 'later', `, ${LATER}일 이상 남음`, later, true)] : []),
   ] : [el('p', { class: 'empty' }, data.contests.length ? '조건에 맞는 대회가 없어요. 과목이나 검색어를 바꿔 보세요.' : '아직 올라온 대회가 없어요.')]));
 }
 
@@ -109,7 +111,7 @@ function revealOnScroll() {
       if (x.getBoundingClientRect().bottom < 0) { show.unobserve(x); x.classList.remove('reveal'); }
     }
   }, { rootMargin: '0px 0px -8% 0px' });
-  for (const x of document.querySelectorAll('.board, .filters, .group, .rows li')) { x.classList.add('reveal'); show.observe(x); }
+  for (const x of document.querySelectorAll('.board, .filters, .group, .cards li')) { x.classList.add('reveal'); show.observe(x); }
 }
 
 try {
