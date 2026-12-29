@@ -10,7 +10,7 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   button.disabled = true; msg.textContent = '';
   try {
-    const body = contestValues(form);
+    const body = await contestValues(form);
     await api('/contests', { method: 'POST', body });
     const done = el('section', { class: 'done', tabindex: -1 }, el('h2', {}, '추가했어요'),
       el('p', {}, `"${body.title}" 대회는 관리자가 확인하면 목록에 나와요.`),

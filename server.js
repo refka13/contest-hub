@@ -17,7 +17,9 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use(express.json({ limit: '50kb' }));
+// 양식 파일(3MB)을 받는 주소만 큰 요청을 허락합니다. 파일은 글자로 바뀌며 3분의 1쯤 커집니다.
+const [small, large] = [express.json({ limit: '50kb' }), express.json({ limit: '4500kb' })];
+app.use((req, res, next) => (/^\/api\/contests\/?$|^\/api\/admin\/contests(\/[^/]+)?\/?$/.test(req.path) ? large : small)(req, res, next));
 
 // 학교 와이파이는 전교생이 같은 IP로 보일 수 있어서 넉넉하게 잡습니다.
 const limit = (windowMin, max, extra = {}) => rateLimit({
@@ -60,17 +62,35 @@ function schoolContest(b) {
     status: ['hidden', 'pending'].includes(b.status) ? b.status : 'published',
     is_team: b.is_team === true,
     title: text(b.title, '대회 이름', 100, true),
-    category: text(b.category, '분야', 30),
-    host: text(b.host, '담당', 60),
-    target: text(b.target, '대상', 100),
-    event_info: text(b.event_info, '대회 날짜와 장소', 200),
+    category: text(b.category, '과목', 30, true),
+    host: text(b.host, '담당자·담당 부서', 60),
+    event_info: text(b.event_info, '대회 날짜', 200),
     award: text(b.award, '상', 300),
     summary: text(b.summary, '대회 소개', 2000),
     submit_items: text(b.submit_items, '제출할 것', 500),
-    criteria: text(b.criteria, '심사 기준', 500),
     contact: text(b.contact, '문의', 100),
-    form_url: link(b.form_url, '양식 링크'),
+    form_url: link(b.form_url, '드라이브 주소'),
   };
+}
+
+const FILE_MAX = 3 * 1024 * 1024;
+function formFile(f) {
+  if (!f) return null;
+  const name = text(f.name, '파일 이름', 200, true).replace(/[\\/\u0000-\u001f\u007f]/g, '_');
+  if (!/\.(hwpx?|docx?|pdf|xlsx?|pptx?|jpe?g|png)$/i.test(name)) throw new Bad('한글, 워드, PDF, 엑셀, PPT, 사진 파일만 올릴 수 있어요.');
+  const bytes = Buffer.from(typeof f.data === 'string' ? f.data : '', 'base64');
+  if (!bytes.length) throw new Bad('빈 파일은 올릴 수 없어요.');
+  if (bytes.length > FILE_MAX) throw new Bad('파일은 3MB까지 올릴 수 있어요.');
+  return { name, data: bytes.toString('base64') };
+}
+// 파일 저장에 실패하면 파일 없는 대회가 남지 않게 되돌립니다.
+async function insertContest(body) {
+  const [data, file] = [schoolContest(body), formFile(body.file)];
+  const row = await store.insert({ ...data, form_file: file?.name ?? '' });
+  if (file) {
+    try { await store.saveFile(row.id, file); } catch (e) { await store.remove(row.id); throw e; }
+  }
+  return row;
 }
 
 // ===== 학생 =====
@@ -91,6 +111,14 @@ app.get('/api/contests/:id', h(async (req, res) => {
   res.json({ today: todayKST(), contest: publicView(await published(req.params.id)) });
 }));
 
+app.get('/api/contests/:id/file', h(async (req, res) => {
+  const c = await published(req.params.id);
+  const file = c.form_file ? await store.getFile(c.id) : null;
+  if (!file) throw new Bad('양식 파일이 없어요.', 404);
+  // 브라우저에서 바로 열지 않고 항상 내려받게 합니다.
+  res.attachment(file.name).type('application/octet-stream').send(Buffer.from(file.data, 'base64'));
+}));
+
 app.post('/api/contests/:id/visit', h(async (req, res) => {
   const { visitor, action } = req.body ?? {};
   if (!UUID.test(visitor) || !['view', 'link'].includes(action)) throw new Bad('잘못된 요청이에요.');
@@ -104,7 +132,8 @@ const writeLimit = limit(1, 100);
 app.post('/api/contests', limit(60, 60), h(async (req, res) => {
   const waiting = (await store.list({ status: 'pending' })).filter((c) => c.kind === 'school');
   if (waiting.length >= 100) throw new Bad('확인을 기다리는 대회가 너무 많아요. 나중에 다시 추가해 주세요.', 429);
-  await store.insert(schoolContest({ ...req.body, status: 'pending' }));
+  if (req.body?.file && waiting.filter((c) => c.form_file).length >= 20) throw new Bad('확인을 기다리는 파일이 너무 많아요. 파일 대신 드라이브 주소를 넣어 주세요.', 429);
+  await insertContest({ ...req.body, status: 'pending' });
   res.status(201).json({ ok: true });
 }));
 
@@ -168,13 +197,22 @@ admin.use((req, res, next) => {
 admin.param('id', (req, res, next, id) => (UUID.test(id) ? next() : next(new Bad('대회를 찾을 수 없어요.', 404))));
 
 admin.get('/contests', h(async (req, res) => res.json({ today: todayKST(), storage: store.name, contests: await store.list() })));
-admin.post('/contests', h(async (req, res) => res.status(201).json(await store.insert(schoolContest(req.body ?? {})))));
+admin.post('/contests', h(async (req, res) => res.status(201).json(await insertContest(req.body ?? {}))));
 admin.put('/contests/:id', h(async (req, res) => {
   const c = await store.get(req.params.id);
   if (!c) throw new Bad('대회를 찾을 수 없어요.', 404);
   if (c.kind !== 'school') throw new Bad('교외대회는 공개 여부만 바꿀 수 있어요.');
-  await store.update(c.id, schoolContest(req.body ?? {}));
+  const b = req.body ?? {};
+  const [data, file] = [schoolContest(b), formFile(b.file)];
+  if (file) await store.saveFile(c.id, file);
+  await store.update(c.id, { ...data, form_file: file?.name ?? (b.remove_file === true ? '' : c.form_file ?? '') });
+  if (!file && b.remove_file === true) await store.removeFile(c.id);
   res.status(204).end();
+}));
+admin.get('/contests/:id/file', h(async (req, res) => {
+  const file = await store.getFile(req.params.id);
+  if (!file) throw new Bad('양식 파일이 없어요.', 404);
+  res.json(file);
 }));
 admin.post('/status', h(async (req, res) => {
   const { ids, status } = req.body ?? {};
@@ -223,6 +261,7 @@ app.use('/api', (req, res, next) => next(new Bad('없는 주소예요.', 404)));
 app.use(express.static(fileURLToPath(new URL('./public', import.meta.url)), { extensions: ['html'] }));
 
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') err = new Bad('파일은 3MB까지 올릴 수 있어요.', 413);
   const status = err.status ?? 500;
   if (status >= 500 && !(err instanceof Bad)) console.error(err);
   res.status(status).json({ error: err instanceof Bad ? err.message : '문제가 생겼어요. 잠시 후 다시 시도해 주세요.' });

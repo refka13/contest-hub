@@ -4,19 +4,16 @@ const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
 let kind = '';
 
-// 교외대회는 고등학생이 나갈 수 있는 것만 보여 주므로 대상을 적지 않습니다. 교내대회는 학년이 다를 수 있어 적습니다.
 // 과목 칸 안에서는 과목 라벨이 겹치므로, 여러 과목이 섞이는 칸(mixed)에서만 붙입니다.
 function card(c, mixed) {
   const label = dday(c, data.today);
   const urgent = label === '오늘 마감' || /^D-[1-3]$/.test(label);
-  const school = c.kind === 'school';
   return el('li', {}, el('a', { href: `/contest?id=${c.id}` },
     el('span', { class: 'when' }, el('strong', { class: urgent && 'urgent' }, label), el('small', {}, `${day(c.ends_on)}까지`)),
     mixed && el('span', { class: 'labels' }, subject(c.category)),
     el('span', { class: 'name' }, c.title),
     c.host && el('small', { class: 'host' }, hostName(c)),
     el('span', { class: 'facts' },
-      school && c.target && el('span', { class: 'fact' }, el('b', {}, '대상'), c.target),
       el('span', { class: 'fact' }, el('b', {}, '상'), el('span', { class: 'clip' }, awardLine(c)))),
     el('small', { class: 'seen' }, `${c.viewers}명 조회`)));
 }
@@ -59,7 +56,6 @@ function pickCard(c) {
       el('strong', { class: 'pick-title' }, c.title),
       c.host && el('span', { class: 'pick-host' }, hostName(c)),
       el('span', { class: 'pick-facts' },
-        c.kind === 'school' && c.target && el('span', {}, el('b', {}, '대상'), c.target),
         el('span', {}, el('b', {}, '마감'), `${day(c.ends_on)} `, el('em', {}, dday(c, data.today)))),
       el('span', { class: 'pick-go' }, '대회 자세히 보기')),
     el('span', { class: 'pick-award' }, el('strong', {}, main), more.length > 0 && el('span', {}, more.join(', '))));
@@ -70,17 +66,25 @@ const forHighSchool = (c) => c.kind === 'school' || /누구나|고등학생|청�
 const section = (name, cls, note, cs, mixed = false) => el('section', {},
   el('h2', { class: `group ${cls}` }, name, el('small', {}, `${cs.length}개${note}`)), el('ul', { class: 'cards' }, ...cs.map((c) => card(c, mixed))));
 
+// 교내 칸은 대회가 없어도 보여 주고, 제목 옆에서 바로 추가할 수 있게 합니다.
+function schoolSection(cs) {
+  const box = section('교내', 'school', '', sorted(cs), true);
+  box.firstChild.replaceWith(el('div', { class: 'group-row' }, box.firstChild.cloneNode(true), el('a', { class: 'add', href: '/add' }, '교내대회 추가하기')));
+  if (!cs.length) box.lastChild.replaceWith(el('p', { class: 'empty' }, '아직 올라온 교내대회가 없어요.'));
+  return box;
+}
+
 function render() {
   const word = $('search').value.trim().toLowerCase();
   const category = $('category').value;
   const shown = data.contests.filter((c) => (!kind || c.kind === kind) && (!category || c.category === category)
     && (!word || `${c.title} ${c.host}`.toLowerCase().includes(word)));
-  $('count').textContent = shown.length ? `대회 ${shown.length}개, 곧 마감 먼저, 나머지는 추천순` : '';
   const school = shown.filter((c) => c.kind === 'school'); // 교내대회는 과목과 상관없이 맨 위에 한 칸으로 모읍니다.
   const later = shown.filter((c) => c.kind !== 'school' && daysLeft(c.ends_on, data.today) >= LATER);
   const soon = shown.filter((c) => c.kind !== 'school' && !later.includes(c));
-  $('list').replaceChildren(...(shown.length ? [
-    ...(school.length ? [section('교내', 'school', '', sorted(school), true)] : []),
+  const showSchool = school.length > 0 || (kind !== 'external' && !word && !category);
+  $('list').replaceChildren(...(shown.length || showSchool ? [
+    ...(showSchool ? [schoolSection(school)] : []),
     ...groups(soon).map(([name, cs]) => section(name, subject(name).className, '', sorted(cs))),
     ...(later.length ? [section('여유 있는 대회', 'later', `, ${LATER}일 이상 남음`, later, true)] : []),
   ] : [el('p', { class: 'empty' }, data.contests.length ? '조건에 맞는 대회가 없어요. 과목이나 검색어를 바꿔 보세요.' : '아직 올라온 대회가 없어요.')]));

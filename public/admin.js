@@ -37,6 +37,7 @@ function row(c) {
     el('div', { class: 'actions' },
       school && el('button', { type: 'button', onclick: () => showApplicants(c) }, '신청자'),
       school && el('button', { type: 'button', onclick: () => openEditor(c) }, '수정'),
+      c.form_file && el('button', { type: 'button', onclick: () => openFile(c) }, '양식 파일'),
       el('button', { type: 'button', onclick: () => setStatus([c.id], on ? 'hidden' : 'published') }, on ? '숨기기' : '공개하기'),
       school && el('button', { type: 'button', class: 'danger', onclick: () => remove(c) }, '삭제')));
 }
@@ -55,6 +56,14 @@ function render() {
   $('publish-all').hidden = !pending.length;
   $('publish-all').onclick = () => confirm(`대회 ${pending.length}개를 모두 공개할까요?`) && setStatus(pending.map((c) => c.id), 'published');
 }
+// 공개하기 전에 학생이 올린 파일을 받아서 확인합니다.
+const openFile = run(async (c) => {
+  const { name, data } = await call(`/contests/${c.id}/file`);
+  const bytes = Uint8Array.from(atob(data), (x) => x.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 const remove = run(async (c) => {
   if (!confirm(`"${c.title}" 대회와 신청 ${c.applicants}건을 삭제할까요? 되돌릴 수 없어요.`)) return;
   await call(`/contests/${c.id}`, { method: 'DELETE' });
@@ -71,8 +80,8 @@ function openEditor(c = {}) {
       el('button', { type: 'button', onclick: () => $('editor').close() }, '닫기')));
   $('edit').onsubmit = async (e) => {
     e.preventDefault();
-    const body = { ...contestValues($('edit')), status: c.status };
     try {
+      const body = { ...await contestValues($('edit')), status: c.status };
       await call(c.id ? `/contests/${c.id}` : '/contests', { method: c.id ? 'PUT' : 'POST', body });
       $('editor').close();
       await load();

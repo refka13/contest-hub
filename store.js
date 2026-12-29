@@ -8,7 +8,7 @@ export class StoreError extends Error {
 
 const DEFAULTS = {
   status: 'pending', category: '', host: '', target: '', starts_on: null, event_info: '',
-  award: '', summary: '', submit_items: '', criteria: '', contact: '', form_url: '',
+  award: '', summary: '', submit_items: '', criteria: '', contact: '', form_url: '', form_file: '',
   capacity: null, is_team: false, source_id: null, source_url: '', fetched_at: null,
 };
 
@@ -19,6 +19,7 @@ function fileStore() {
   const db = fs.existsSync(file)
     ? JSON.parse(fs.readFileSync(file, 'utf8'))
     : { contests: [], applications: [], visits: [] };
+  db.files ??= [];
   const save = () => {
     const tmp = new URL('db.json.tmp', dir);
     fs.writeFileSync(tmp, JSON.stringify(db, null, 1));
@@ -66,8 +67,18 @@ function fileStore() {
       db.contests = db.contests.filter((c) => c.id !== id);
       db.applications = db.applications.filter((a) => a.contest_id !== id);
       db.visits = db.visits.filter((v) => v.contest_id !== id);
+      db.files = db.files.filter((f) => f.contest_id !== id);
       save();
     },
+    async saveFile(contest_id, { name, data }) {
+      db.files = [...db.files.filter((f) => f.contest_id !== contest_id), { contest_id, name, data }];
+      save();
+    },
+    async getFile(contest_id) {
+      const f = db.files.find((x) => x.contest_id === contest_id);
+      return f ? { name: f.name, data: f.data } : null;
+    },
+    async removeFile(contest_id) { db.files = db.files.filter((f) => f.contest_id !== contest_id); save(); },
     async upsertExternal(rows) {
       for (const r of rows) {
         const old = db.contests.find((c) => c.source_id === r.source_id);
@@ -107,7 +118,7 @@ function remoteStore(url, secret) {
     throw new Error(`contest-store ${method} 실패: ${res.status} ${body.code ?? ''}`);
   };
   const methods = ['list', 'get', 'insert', 'update', 'setStatus', 'remove', 'upsertExternal', 'addVisit',
-    'apply', 'applications', 'findApplication', 'cancel'];
+    'apply', 'applications', 'findApplication', 'cancel', 'saveFile', 'getFile', 'removeFile'];
   return { name: 'supabase', ...Object.fromEntries(methods.map((m) => [m, call(m)])) };
 }
 

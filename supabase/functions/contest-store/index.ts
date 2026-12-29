@@ -12,6 +12,7 @@ function supabaseStore(url: string, key: string): Record<string, (...args: any[]
   const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const ok = ({ data, error }: any) => { if (error) throw error; return data; };
   const contests = () => sb.from('contests');
+  const files = () => sb.from('contest_files');
   const apps = () => sb.from('contest_applications');
   const addCounts = async (rows: any[]) => {
     if (!rows.length) return rows;
@@ -58,6 +59,9 @@ function supabaseStore(url: string, key: string): Record<string, (...args: any[]
     async applications(contest_id) { return ok(await apps().select('*').eq('contest_id', contest_id).order('created_at')); },
     async findApplication(code) { return ok(await apps().select('*').eq('code', code).maybeSingle()); },
     async cancel(code) { ok(await apps().delete().eq('code', code)); },
+    async saveFile(contest_id, { name, data }) { ok(await files().upsert({ contest_id, name, data }, { onConflict: 'contest_id' })); },
+    async getFile(contest_id) { return ok(await files().select('name, data').eq('contest_id', contest_id).maybeSingle()); },
+    async removeFile(contest_id) { ok(await files().delete().eq('contest_id', contest_id)); },
   };
 }
 

@@ -6,7 +6,6 @@ const count = (action) => {
   const v = visitor();
   return v ? api(`/contests/${id}/visit`, { method: 'POST', body: { visitor: v, action } }).catch(() => {}) : null;
 };
-const lines = (label, value) => value && [el('h2', {}, label), el('p', { class: 'pre' }, value)];
 
 function applyForm(c) {
   const msg = el('p', { class: 'error', role: 'alert' });
@@ -61,7 +60,6 @@ function render(c, today) {
   const intro = plain(c.summary);
   const items = plain(c.submit_items);
   const facts = [
-    ['대상', c.kind === 'school' && c.target],
     ['참가 방식', school && (c.is_team ? '팀으로 참가' : '혼자 참가')],
     ['접수 기간', `${c.starts_on ? `${day(c.starts_on)}부터 ` : ''}${day(c.ends_on)}까지`],
     ['대회 날짜', c.event_info],
@@ -80,10 +78,10 @@ function render(c, today) {
     c.award && el('section', { class: 'certificate' }, el('h2', {}, '상'), el('p', { class: 'pre' }, awardLine(c))),
     el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
     el('section', { class: 'prepare' }, el('h2', {}, '준비할 것'),
-      el('dl', {}, ...[['제출할 것', items || (school ? '' : '원문에서 확인')], ['필요한 양식', labeled['양식'] || (school ? (c.form_url ? '아래 버튼으로 받기' : '') : '원문에서 확인')]]
+      el('dl', {}, ...[['제출할 것', items || (school ? '' : '원문에서 확인')], ['필요한 양식', labeled['양식'] || (school ? (c.form_url || c.form_file ? '아래 버튼으로 받기' : '') : '원문에서 확인')]]
         .map(([k, v]) => [k, v || '따로 없어요']).flatMap(([k, v]) => [el('dt', {}, k), el('dd', { class: 'pre' }, v)]))),
-    lines('심사 기준', c.criteria),
-    c.form_url && el('p', {}, el('a', { class: 'button', href: c.form_url, target: '_blank', rel: 'noopener' }, '양식 받기')),
+    c.form_file && el('p', {}, el('a', { class: 'button', href: `/api/contests/${c.id}/file` }, `양식 받기: ${c.form_file}`)),
+    c.form_url && el('p', {}, el('a', { class: 'button', href: c.form_url, target: '_blank', rel: 'noopener' }, c.form_file ? '드라이브에서 양식 보기' : '양식 받기')),
     !school && el('section', {},
       el('p', {}, '양식 파일과 자세한 내용은 원문에서 볼 수 있어요. 신청하기 전에 꼭 확인하세요.'),
       el('a', { class: 'button primary', href: c.source_url, target: '_blank', rel: 'noopener', onclick: () => count('link') }, '콘테스트코리아에서 보고 신청하기')),

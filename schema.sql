@@ -84,3 +84,15 @@ create table if not exists public.contest_store_auth (
 alter table public.contest_store_auth enable row level security;
 revoke all on public.contest_store_auth from anon, authenticated;
 grant all on public.contest_store_auth to service_role;
+
+-- 교내대회 양식 파일(3MB까지)입니다. contests.form_file에는 파일 이름만 둡니다.
+alter table public.contests add column if not exists form_file text not null default '';
+create table if not exists public.contest_files (
+  contest_id uuid primary key references public.contests(id) on delete cascade,
+  name text not null,
+  data text not null check (length(data) <= 4200000),
+  created_at timestamptz not null default now()
+);
+alter table public.contest_files enable row level security;
+revoke all on public.contest_files from anon, authenticated;
+grant all on public.contest_files to service_role;
