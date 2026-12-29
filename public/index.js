@@ -101,8 +101,9 @@ function schoolSection(cs) {
 
 // 대회 목록을 가리지 않도록 한 줄로 접어 두고, 누르면 펼칩니다.
 function teamSection() {
+  const left = teams.reduce((n, t) => n + t.size - t.joined, 0);
   return el('details', { class: 'team-line' },
-    el('summary', {}, el('strong', {}, `팀원 모집 중 ${teams.length}팀`), el('span', { class: 'clip' }, teams.map((t) => t.topic).join(', '))),
+    el('summary', {}, el('strong', {}, `팀원 모집 중 ${teams.length}팀`), el('span', { class: 'left' }, `${left}명 남음`), el('span', { class: 'clip' }, teams.map((t) => t.topic).join(', '))),
     el('ul', { class: 'cards' }, ...teams.map((t) => teamCard(t, data.contests.find((c) => c.id === t.contest_id)?.title))),
     el('p', {}, el('a', { href: '/team' }, '팀 번호로 내 팀 보기')));
 }

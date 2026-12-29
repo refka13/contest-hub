@@ -155,6 +155,7 @@ html { scroll-behavior: smooth; }
 .team-line summary { display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; cursor: pointer; list-style: none; }
 .team-line summary::-webkit-details-marker { display: none; }
 .team-line summary strong { flex: none; }
+.team-line summary .left { flex: none; font-weight: 700; color: var(--board); }
 .team-line summary .clip { display: block; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--soft); }
 .team-line summary::after { content: '펼치기'; flex: none; font-size: .9rem; color: var(--soft); }
 .team-line[open] summary::after { content: '접기'; }
