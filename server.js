@@ -106,7 +106,7 @@ function schoolContest(b) {
     status: ['hidden', 'pending'].includes(b.status) ? b.status : 'published',
     is_team: b.is_team === true,
     title: text(b.title, '대회 이름', 100, true),
-    category: text(b.category, '과목', 30, true),
+    category: text(b.category, '분야', 30, true),
     host: text(b.host, '담당자·담당 부서', 60),
     event_info: text(b.event_info, '대회 날짜', 200),
     award: text(b.award, '상', 300),

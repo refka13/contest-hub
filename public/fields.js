@@ -1,14 +1,13 @@
 import { el } from './common.js';
 import { questionEditor } from './questions.js';
 
-const SUBJECTS = ['국어', '영어', '수학', '사회', '역사', '과학', '정보', '기술·가정', '음악', '미술', '체육', '한문·제2외국어', '진로', '독서·글쓰기', '기타'];
 const FILE_TYPES = '.hwp,.hwpx,.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png';
 const FILE_MB = 3;
 
 // 교내대회 입력 칸입니다. 관리자 페이지와 추가하기 페이지가 함께 씁니다.
 const FIELDS = [
   ['title', '대회 이름', { required: true, maxlength: 100 }],
-  ['category', '과목', { required: true, options: SUBJECTS }],
+  ['category', '분야', { required: true, maxlength: 30, placeholder: '과학, 코딩, 독서, 체육' }],
   ['host', '담당자·담당 부서', { maxlength: 60, placeholder: '김대신 선생님, 과학부, 도서부 동아리' }],
   ['starts_on', '신청 시작일', { type: 'date' }],
   ['ends_on', '신청 마감일', { type: 'date', required: true }],
@@ -20,14 +19,7 @@ const FIELDS = [
   ['capacity', '정원 (비우면 제한 없음)', { type: 'number', min: 1, max: 10000 }],
 ];
 
-function input(name, value = '', { area, options, ...attrs }) {
-  if (options) {
-    // 예전에 직접 적은 과목도 수정할 때 사라지지 않게 함께 보여 줍니다.
-    const all = value && !options.includes(value) ? [value, ...options] : options;
-    const node = el('select', { name, ...attrs }, el('option', { value: '' }, '과목 선택'), ...all.map((o) => el('option', { value: o }, o)));
-    node.value = value;
-    return node;
-  }
+function input(name, value = '', { area, ...attrs }) {
   const node = el(area ? 'textarea' : 'input', { name, ...attrs, ...(area && { rows: area }) });
   node.value = value ?? '';
   return node;
