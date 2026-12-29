@@ -1,5 +1,5 @@
 :root {
-  --board: #24503f; --chalk: #f3f7ee; --yellow: #f7db6b;
+  --board: #064a3b; --chalk: #f3f7ee; --yellow: #f7db6b;
   --page: #f3f6f4; --paper: #fff; --ink: #1c2b25; --soft: #566961; --line: #dfe7e2;
   --red: #b3261e; --blue: #1f5fa8;
 }
@@ -13,16 +13,41 @@ h2 { font-size: 1.15rem; margin: 1.75rem 0 .4rem; }
 .top, main, footer { max-width: 58rem; margin: 0 auto; padding: 1rem 1.25rem; }
 main.narrow, .narrow { max-width: 42rem; }
 .top { display: flex; justify-content: space-between; align-items: center; }
-.brand { font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+.brand img { border-radius: 50%; }
 .top nav a { display: inline-block; padding: .5rem 1rem; border-radius: 99px; background: var(--board); color: #fff; font-weight: 500; font-size: .95rem; text-decoration: none; }
-.top nav a:hover { background: #193b2e; }
+.top nav a:hover { background: #03362b; }
 footer { color: var(--soft); font-size: .875rem; padding-block: 2.5rem; }
 .muted { color: var(--soft); }
 .pre { white-space: pre-line; margin: 0; }
 
+/* 첫 화면 */
+html { scroll-behavior: smooth; }
+.welcome { min-height: calc(100vh - 4.75rem); min-height: calc(100svh - 4.75rem); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem 1.25rem 4rem; }
+.welcome img { width: min(17rem, 60vw, 38vh); height: auto; border-radius: 50%; }
+.welcome h1 { font-size: clamp(2.5rem, 8vw, 4rem); line-height: 1.2; letter-spacing: -.03em; color: var(--board); margin: 1.5rem 0 .4rem; }
+.welcome p { margin: 0; color: var(--soft); font-size: 1.1rem; }
+.welcome a { margin-top: 2rem; padding: .75rem 1.75rem; border-radius: 99px; background: var(--board); color: #fff; font-weight: 700; text-decoration: none; }
+.welcome a:hover { background: #03362b; }
+#contests { padding-top: 1.5rem; }
+
+/* 움직임 */
+.reveal { opacity: 0; transform: translateY(36px); }
+.reveal.shown { opacity: 1; transform: none; transition: opacity .55s ease-out, transform .55s cubic-bezier(.2, .7, .2, 1); }
+@keyframes arrive { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+.welcome > * { animation: arrive .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+.welcome > :nth-child(2) { animation-delay: .15s; }
+.welcome > :nth-child(3) { animation-delay: .25s; }
+.welcome > :nth-child(4) { animation-delay: .35s; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal { transform: none; }
+  @keyframes arrive { from { opacity: 0; } }
+}
+
 /* 추천 대회 */
 .board { background: var(--board); color: var(--chalk); border-radius: 16px; padding: 2.25rem; position: relative; }
-.board h1 { position: absolute; font-size: 1rem; line-height: 1.3; font-weight: 500; color: var(--yellow); margin: 0; }
+.board h2 { position: absolute; font-size: 1rem; line-height: 1.3; font-weight: 500; color: var(--yellow); margin: 0; }
 .board p { margin: 0; padding-top: 2.05rem; }
 .board a { display: grid; grid-template-columns: 1fr 17rem; gap: 2.5rem; align-items: center; text-decoration: none; }
 .pick-info { padding-top: 2.05rem; display: grid; justify-items: start; }

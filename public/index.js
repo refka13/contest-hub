@@ -92,6 +92,26 @@ $('kinds').addEventListener('click', (e) => {
 $('category').addEventListener('change', render);
 $('search').addEventListener('input', render);
 
+// 처음 내려 볼 때 추천 대회와 목록이 하나씩 떠오릅니다. 움직임 줄이기를 켠 사람에게는 이동 없이 서서히 나타납니다(style.css).
+function revealOnScroll() {
+  const show = new IntersectionObserver((entries) => {
+    let order = 0;
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      show.unobserve(target);
+      target.style.transitionDelay = `${Math.min(order++, 5) * 80}ms`;
+      target.classList.add('shown');
+      // 다 떠오르면 표시를 지워 마우스를 올렸을 때의 효과와 섞이지 않게 합니다.
+      setTimeout(() => { target.classList.remove('reveal', 'shown'); target.style.transitionDelay = ''; }, 1300);
+    }
+    // 빠르게 내려서 지나친 것은 기다리지 않고 바로 보여 줍니다.
+    for (const x of document.querySelectorAll('.reveal:not(.shown)')) {
+      if (x.getBoundingClientRect().bottom < 0) { show.unobserve(x); x.classList.remove('reveal'); }
+    }
+  }, { rootMargin: '0px 0px -8% 0px' });
+  for (const x of document.querySelectorAll('.board, .filters, .group, .rows li')) { x.classList.add('reveal'); show.observe(x); }
+}
+
 try {
   data = await api('/contests');
   data.contests = data.contests.filter(forHighSchool);
@@ -99,4 +119,5 @@ try {
   $('pick').replaceChildren(best ? pickCard(best) : el('p', {}, '지금 접수 중인 대회가 없어요.'));
   $('category').append(...[...new Set(data.contests.map((c) => c.category).filter(Boolean))].sort().map((c) => el('option', { value: c }, c)));
   render();
+  revealOnScroll();
 } catch (e) { $('list').replaceChildren(el('p', { class: 'empty' }, e.message)); }
