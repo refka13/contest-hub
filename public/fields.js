@@ -55,7 +55,7 @@ function managerField(c) {
   const password = el('input', { type: 'password', name: 'manage_password', minlength: 8, maxlength: 72, autocomplete: 'new-password' });
   return el('fieldset', {}, el('legend', {}, '담당자 비밀번호'),
     el('p', { class: 'muted' }, '대회 페이지의 담당자 메뉴에서 신청자를 보고 엑셀로 받을 때 사용. 다른 곳에서 쓰는 비밀번호는 피하기'),
-    el('label', {}, c.can_manage ? '비밀번호 바꾸기 (비우면 그대로)' : '비밀번호 (8자 이상, 비우면 관리자만 확인 가능)', password),
+    el('label', {}, c.can_manage ? '비밀번호 바꾸기 (비우면 그대로)' : '비밀번호 (8자 이상)', password),
     el('label', { class: 'check' }, el('input', { type: 'checkbox', onchange: (e) => { password.type = e.target.checked ? 'text' : 'password'; } }), '비밀번호 보기'));
 }
 
