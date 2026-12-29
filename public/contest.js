@@ -37,6 +37,13 @@ function applyForm(c) {
   return form;
 }
 
+// 목록에서 왔으면 보던 자리로, 링크로 바로 들어왔으면 목록 첫 화면으로 갑니다.
+function backLink() {
+  return el('a', { class: 'back', href: '/', onclick: (e) => {
+    if (history.length > 1 && document.referrer.startsWith(`${location.origin}/`)) { e.preventDefault(); history.back(); }
+  } }, '← 뒤로가기');
+}
+
 function render(c, today) {
   document.title = `${c.title} | 대회 게시판`;
   const school = c.kind === 'school';
@@ -44,26 +51,41 @@ function render(c, today) {
   const over = c.ends_on < today;
   const full = c.capacity && c.applicants >= c.capacity;
   const unit = c.is_team ? '팀' : '명';
+  // 교외대회는 "참가비: 무료"처럼 적힌 줄을 표로 옮기고 나머지는 소개로 보여 줍니다.
+  const labeled = {};
+  const plain = (text) => school ? text : text.split('\n').filter((line) => {
+    const m = line.match(/^(참가비|접수 방법|양식): (.+)$/);
+    if (m) labeled[m[1]] = m[2];
+    return !m;
+  }).join('\n');
+  const intro = plain(c.summary);
+  const items = plain(c.submit_items);
   const facts = [
     ['대상', c.target],
     ['참가 방식', school && (c.is_team ? '팀으로 참가' : '혼자 참가')],
     ['접수 기간', `${c.starts_on ? `${day(c.starts_on)}부터 ` : ''}${day(c.ends_on)}까지`],
     ['대회 날짜', c.event_info],
-    ['제출할 것', c.submit_items],
+    ['참가비', labeled['참가비']],
+    ['접수 방법', labeled['접수 방법']],
     ['신청 현황', school && `${c.applicants}${unit} 신청${c.capacity ? `, 정원 ${c.capacity}${unit}` : ''}`],
     ['문의', c.contact],
   ].filter(([, v]) => v);
 
   page.replaceChildren(...[
+    backLink(),
     el('p', { class: 'meta' }, tag(c), el('strong', {}, dday(c, today)), subject(c.category)),
     el('h1', {}, c.title),
     c.host && el('p', { class: 'muted' }, hostName(c)),
+    intro && el('p', { class: 'intro pre' }, intro),
     c.award && el('section', { class: 'certificate' }, el('h2', {}, '상'), el('p', { class: 'pre' }, awardLine(c))),
     el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
-    lines('대회 소개', c.summary), lines('심사 기준', c.criteria),
+    el('section', { class: 'prepare' }, el('h2', {}, '준비할 것'),
+      el('dl', {}, ...[['제출할 것', items || (school ? '' : '원문에서 확인')], ['필요한 양식', labeled['양식'] || (school ? (c.form_url ? '아래 버튼으로 받기' : '') : '원문에서 확인')]]
+        .map(([k, v]) => [k, v || '따로 없어요']).flatMap(([k, v]) => [el('dt', {}, k), el('dd', { class: 'pre' }, v)]))),
+    lines('심사 기준', c.criteria),
     c.form_url && el('p', {}, el('a', { class: 'button', href: c.form_url, target: '_blank', rel: 'noopener' }, '양식 받기')),
     !school && el('section', {},
-      el('p', {}, '양식과 신청 방법은 원문 페이지에 있어요.'),
+      el('p', {}, '양식 파일과 자세한 내용은 원문에서 볼 수 있어요. 신청하기 전에 꼭 확인하세요.'),
       el('a', { class: 'button primary', href: c.source_url, target: '_blank', rel: 'noopener', onclick: () => count('link') }, '콘테스트코리아에서 보고 신청하기')),
     school && (over ? el('p', { class: 'notice' }, '신청이 마감됐어요.')
       : before ? el('p', { class: 'notice' }, `${day(c.starts_on)}부터 신청할 수 있어요.`)

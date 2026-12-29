@@ -197,7 +197,7 @@ admin.get('/contests/:id/applications', h(async (req, res) => {
 let importing = null;
 function runImport() {
   importing ??= (async () => {
-    const known = new Map((await store.list()).filter((c) => c.source_id && c.award).map((c) => [c.source_id, c.award]));
+    const known = new Map((await store.list()).filter((c) => c.source_id).map((c) => [c.source_id, c]));
     const rows = await fetchExternal(known);
     await store.upsertExternal(rows);
     if (AUTO_PUBLISH === 'true') {

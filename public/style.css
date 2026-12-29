@@ -79,6 +79,10 @@ span.subject { font-size: .8rem; font-weight: 700; padding: .1rem .55rem; border
 
 /* 대회 페이지: 상 부분은 상장처럼 */
 .meta { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.back { display: inline-block; padding: .4rem .9rem .4rem 0; margin-bottom: .75rem; color: var(--soft); font-weight: 500; text-decoration: none; }
+.back:hover { color: var(--ink); text-decoration: underline; }
+.intro { font-size: 1.1rem; margin: 1.25rem 0; }
+.prepare dl { margin-top: .6rem; }
 .certificate { background: var(--paper); border: 6px double #b08a2e; padding: 1.25rem 1.5rem; margin: 1.5rem 0; text-align: center; font-size: 1.15rem; font-weight: 500; }
 .certificate h2 { margin: 0 0 .25rem; font-size: 1.5rem; }
 dl { display: grid; grid-template-columns: 7rem 1fr; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin: 1.5rem 0; }

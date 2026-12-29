@@ -1,4 +1,6 @@
-// 콘테스트코리아에서 대회 이름, 분야, 주최, 대상, 접수 기간, 시상내역, 원문 링크만 가져옵니다.
+import { GUIDES } from './guides.js';
+
+// 콘테스트코리아에서 대회 이름, 분야, 주최, 대상, 접수 기간, 시상내역, 참가비, 접수 방법, 양식 파일 이름, 원문 링크만 가져옵니다.
 // 포스터와 상세 설명은 저작권 때문에 가져오지 않습니다.
 
 const BASE = 'https://www.contestkorea.com/sub/';
@@ -83,6 +85,23 @@ export function parseTopAwards(html) {
   return [...new Set(found)].slice(0, 3);
 }
 
+const cell = (html, name) => clean(html.match(new RegExp(`<th[^>]*>\\s*${name}\\s*</th>\\s*<td[^>]*>([\\s\\S]*?)</td>`))?.[1] ?? '');
+// 소개와 "참가비: 무료", "접수 방법: 온라인" 줄, 제출할 것과 "양식: …" 줄을 만듭니다.
+export function parseGuide(html, id) {
+  const page = html.replace(/<!--[\s\S]*?-->/g, '');
+  const [intro = '', items = '', form = ''] = GUIDES[id] ?? [];
+  const fee = cell(page, '참가비용').replace(/^무료.*/, '무료').replace(/^유료 접수\s*\((.+?)\)\s*부터.*/, '$1부터').slice(0, 60);
+  const how = cell(page, '접수방법').replace(/접수/g, '').replace(/\s+,/g, ',').trim().slice(0, 60);
+  const from = page.indexOf('view_detail_area');
+  const files = from < 0 ? [] : [...page.slice(from).matchAll(/<a[^>]*href="file_dn\.php[^"]*"[^>]*>([^<]+)/g)]
+    .map((m) => clean(m[1]).normalize('NFC')).filter((f) => /양식|서식|신청서|form|원고/i.test(f) && !/요강|공고문/.test(f));
+  const need = form || (files.length ? `${files.join(', ').slice(0, 200)} (원문 첨부파일)` : '');
+  return {
+    summary: [intro, fee && `참가비: ${fee}`, how && `접수 방법: ${how}`].filter(Boolean).join('\n'),
+    submit_items: [items, need && `양식: ${need}`].filter(Boolean).join('\n'),
+  };
+}
+
 const pause = () => new Promise((r) => setTimeout(r, 1000)); // 상대 서버에 부담을 주지 않도록 1초씩 쉽니다.
 async function getPage(url) {
   const res = await fetch(url, { headers: { 'User-Agent': 'school-contest-list/0.1' }, signal: AbortSignal.timeout(15_000) });
@@ -90,8 +109,8 @@ async function getPage(url) {
   return res.text();
 }
 
-// knownAwards: 이미 상을 알고 있는 대회(source_id → 상). 모르는 대회만 원문 페이지를 한 번 읽습니다.
-export async function fetchExternal(knownAwards = new Map()) {
+// known: 이미 상과 소개를 알고 있는 대회(source_id → 대회). 모르는 대회만 원문 페이지를 한 번 읽습니다.
+export async function fetchExternal(known = new Map()) {
   const today = todayKST();
   const found = new Map();
   let listed = 0;
@@ -106,14 +125,16 @@ export async function fetchExternal(knownAwards = new Map()) {
   }
   if (!listed || !found.size) throw new Error('목록을 읽지 못했어요. 사이트 구조가 바뀌었을 수 있어요.');
   for (const row of found.values()) {
-    row.award = knownAwards.get(row.source_id) ?? '';
-    if (row.award) continue;
+    const { award = '', summary = '', submit_items = '' } = known.get(row.source_id) ?? {};
+    Object.assign(row, { award, summary, submit_items });
+    if (award && summary) continue;
     await pause();
     // 한 대회를 못 읽어도 나머지는 계속 가져오고, 다음 날 다시 시도합니다.
     try {
       const html = await getPage(row.source_url);
       row.award = [...parseTopAwards(html), parseAward(html)].filter(Boolean).join(', ');
-    } catch (e) { console.error('상 정보를 못 읽음:', row.source_id, e.message); }
+      Object.assign(row, parseGuide(html, row.source_id.split(':')[1]));
+    } catch (e) { console.error('대회 정보를 못 읽음:', row.source_id, e.message); }
   }
   const fetched_at = new Date().toISOString();
   return [...found.values()].map((r) => ({ ...r, fetched_at }));
