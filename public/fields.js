@@ -43,7 +43,7 @@ function posterField(c) {
     pick.ready?.then((url) => { shown.src = url; shown.hidden = false; }, (e) => { note.textContent = e.message; });
   } });
   return el('fieldset', {}, el('legend', {}, '포스터'),
-    el('p', { class: 'muted' }, '대회 목록과 대회 페이지에 표시. 학생 얼굴이나 연락처가 나온 사진은 금지'),
+    el('p', { class: 'muted' }, '대회 목록과 대회 페이지에 표시'),
     el('label', {}, c.poster ? '포스터 바꾸기' : '포스터 올리기', pick), note, shown,
     c.poster && el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'remove_poster' }), '올린 포스터 지우기'));
 }

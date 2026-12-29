@@ -54,25 +54,33 @@ function link(v, label) {
 // 신청서 질문입니다. 학번과 이름은 항상 받으므로 여기 없습니다.
 function questionList(v) {
   if (v == null) return [];
-  if (!Array.isArray(v) || v.length > 20) throw new Bad('질문은 20개까지 가능');
+  if (!Array.isArray(v) || v.filter((q) => q?.type !== 'part').length > 20) throw new Bad('질문은 20개까지 가능');
   const ids = new Set();
-  return v.map((q) => {
+  let parts = [];
+  return v.map((q, i) => {
     const id = String(q?.id ?? '');
-    if (!/^[a-z0-9]{1,20}$/.test(id) || ids.has(id) || !['short', 'long', 'choice', 'multi'].includes(q.type)) throw new Bad('잘못된 질문');
+    if (!/^[a-z0-9]{1,20}$/.test(id) || ids.has(id) || !['short', 'long', 'choice', 'multi', 'part'].includes(q.type) || (q.type === 'part' && i)) throw new Bad('잘못된 질문');
     ids.add(id);
     const label = text(q.label, '질문', 200, true);
     let options = [];
-    if (q.type === 'choice' || q.type === 'multi') {
-      options = (Array.isArray(q.options) ? q.options : []).map((o) => text(o, '선택지', 100, true));
-      if (options.length < 2 || options.length > 20) throw new Bad(`'${label}' 선택지는 2~20개 필요`);
-      if (new Set(options).size !== options.length) throw new Bad(`'${label}' 선택지 중복`);
+    if (['choice', 'multi', 'part'].includes(q.type)) {
+      const kind = q.type === 'part' ? '부문' : '선택지';
+      options = (Array.isArray(q.options) ? q.options : []).map((o) => text(o, kind === '부문' ? '부문 이름' : kind, 100, true));
+      if (options.length < 2 || options.length > 20) throw new Bad(kind === '부문' ? '부문은 2~20개 필요' : `'${label}' 선택지는 2~20개 필요`);
+      if (new Set(options).size !== options.length) throw new Bad(kind === '부문' ? '부문 이름 중복' : `'${label}' 선택지 중복`);
     }
-    return { id, type: q.type, label, required: q.required === true, options };
+    if (q.type === 'part') { parts = options; return { id, type: 'part', label: '부문', required: true, options }; }
+    const part = text(q.part, '질문할 부문', 100);
+    if (part && !parts.includes(part)) throw new Bad(`'${label}' 질문의 부문 확인 필요`);
+    return { id, type: q.type, label, required: q.required === true, options, part };
   });
 }
 // 질문이 나중에 바뀌어도 알아볼 수 있게 답변에 질문 글을 함께 저장합니다.
 function answerList(questions, given) {
-  return (questions ?? []).map((q) => {
+  const split = questions?.find((q) => q.type === 'part');
+  const picked = split && given && Object.hasOwn(given, split.id) ? given[split.id] : '';
+  if (split && !split.options.includes(picked)) throw new Bad('부문 선택 필요');
+  return (questions ?? []).filter((q) => !q.part || q.part === picked).map((q) => {
     const raw = given && Object.hasOwn(given, q.id) ? given[q.id] : '';
     let value;
     if (q.type === 'multi') {

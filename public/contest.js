@@ -23,6 +23,7 @@ function render(c, today) {
   const items = plain(c.submit_items);
   const facts = [
     ['참가 방식', school && (c.is_team ? '팀으로 참가' : '혼자 참가')],
+    ['부문', c.questions?.find((q) => q.type === 'part')?.options.join(', ')],
     ['접수 기간', `${c.starts_on ? `${day(c.starts_on)}부터 ` : ''}${day(c.ends_on)}까지`],
     ['대회 날짜', c.event_info],
     ['참가비', labeled['참가비']],

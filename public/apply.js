@@ -1,5 +1,5 @@
 import { api, applyBlock, backLink, day, dday, el, hostName } from './common.js';
-import { answerFields, readAnswers } from './questions.js';
+import { answerFields, partField, partOf, readAnswers, showPart } from './questions.js';
 
 const page = document.getElementById('page');
 const id = new URLSearchParams(location.search).get('id') ?? '';
@@ -13,19 +13,29 @@ function render(c, today) {
   if (block) { page.replaceChildren(backLink(), head, el('p', { class: 'notice' }, block)); return; }
 
   const questions = c.questions ?? [];
+  const part = partOf(questions);
+  const others = questions.filter((q) => q !== part);
+  const fields = answerFields(others);
   const must = () => el('span', { class: 'must' }, ' 필수');
   const card = (label, input) => el('label', { class: 'form-card' }, el('span', {}, ...label), input);
   const msg = el('p', { class: 'error', role: 'alert' });
   const button = el('button', { class: 'primary' }, '제출하기');
-  const form = el('form', { class: 'form answer-form' },
+  // 부문이 있는 대회는 부문을 고른 뒤에 나머지 칸이 나옵니다.
+  const rest = el('div', { class: 'form-rest', hidden: Boolean(part) },
     card(['학번', must()], el('input', { name: 'student_no', required: true, inputmode: 'numeric', pattern: '[0-9]{4,10}', title: '숫자 4~10자리', placeholder: '20315', autocomplete: 'off' })),
     card([c.is_team ? '대표 이름' : '이름', must()], el('input', { name: 'name', required: true, maxlength: 20, autocomplete: 'name' })),
     c.is_team && card(['팀원 학번과 이름', must()], el('textarea', { name: 'members', required: true, maxlength: 200, rows: 2, placeholder: '20316 김하나, 20317 이두리' })),
-    ...answerFields(questions),
-    !questions.length && card(['하고 싶은 말'], el('textarea', { name: 'message', maxlength: 500, rows: 3 })),
+    ...fields,
+    !others.length && card(['하고 싶은 말'], el('textarea', { name: 'message', maxlength: 500, rows: 3 })),
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }),
       '대회 운영을 위해 담당 선생님과 관리자가 학번, 이름, 답변을 보는 것에 동의 (동의하지 않으면 사이트 신청 불가)'),
     msg, button);
+  const pick = (name) => {
+    showPart(others, fields, name);
+    rest.hidden = false;
+    rest.classList.remove('open'); void rest.offsetWidth; rest.classList.add('open'); // 부문을 바꿀 때마다 다시 펼칩니다.
+  };
+  const form = el('form', { class: 'form answer-form' }, part && partField(part, pick), rest);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(form);
