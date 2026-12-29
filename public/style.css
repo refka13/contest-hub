@@ -97,7 +97,7 @@ html { scroll-behavior: smooth; }
 .form .questions, .form .options ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
 .form .question { display: grid; gap: .8rem; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--board); border-radius: 10px; }
 .question-head { display: grid; grid-template-columns: 1fr 10.5rem; gap: .6rem; }
-.question-foot { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.question-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .question-foot .check { margin-right: auto; }
 .form .options { display: grid; gap: .6rem; }
 .form .options ol { gap: .5rem; }
@@ -126,6 +126,10 @@ html { scroll-behavior: smooth; }
 .form-rest.open > :nth-child(n + 5) { animation-delay: .24s; }
 @keyframes unfold { from { opacity: 0; transform: translateY(-12px); } }
 @media (prefers-reduced-motion: reduce) { .form-rest.open > * { animation: none; } }
+
+.form .form-notice { background: #fff8e1; border-color: #e5cf8a; }
+.form .form-notice h2 { font-size: 1rem; }
+.form .form-notice p { overflow-wrap: anywhere; }
 
 /* 대회 카드 */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }

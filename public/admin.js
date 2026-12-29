@@ -94,7 +94,7 @@ function openEditor(c = {}) {
 const showApplicants = run(async (c) => {
   const rows = await call(`/contests/${c.id}/applications`);
   // 질문을 나중에 고쳐도 예전 답변이 사라지지 않게, 지금 질문 뒤에 예전 질문도 붙입니다.
-  const asked = new Map((c.questions ?? []).map((q) => [q.id, q.label]));
+  const asked = new Map((c.questions ?? []).filter((q) => q.type !== 'notice').map((q) => [q.id, q.label]));
   for (const r of rows) for (const a of r.answers ?? []) if (!asked.has(a.id)) asked.set(a.id, a.label);
   for (const r of rows) for (const a of r.answers ?? []) r[`q:${a.id}`] = a.value;
   const cols = [['student_no', '학번'], ['name', '이름'], ['members', '팀원'], ['message', '하고 싶은 말'], ...[...asked].map(([id, label]) => [`q:${id}`, label])]

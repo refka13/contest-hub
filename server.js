@@ -59,9 +59,10 @@ function questionList(v) {
   let parts = [];
   return v.map((q, i) => {
     const id = String(q?.id ?? '');
-    if (!/^[a-z0-9]{1,20}$/.test(id) || ids.has(id) || !['short', 'long', 'choice', 'multi', 'part'].includes(q.type) || (q.type === 'part' && i)) throw new Bad('잘못된 질문');
+    if (!/^[a-z0-9]{1,20}$/.test(id) || ids.has(id) || !['short', 'long', 'choice', 'multi', 'part', 'notice'].includes(q.type) || (q.type === 'part' && i)) throw new Bad('잘못된 질문');
     ids.add(id);
-    const label = text(q.label, '질문', 200, true);
+    const notice = q.type === 'notice'; // 글만 보여 주고 답은 받지 않습니다.
+    const label = notice ? text(q.label, '공지사항', 1000, true) : text(q.label, '질문', 200, true);
     let options = [];
     if (['choice', 'multi', 'part'].includes(q.type)) {
       const kind = q.type === 'part' ? '부문' : '선택지';
@@ -71,8 +72,8 @@ function questionList(v) {
     }
     if (q.type === 'part') { parts = options; return { id, type: 'part', label: '부문', required: true, options }; }
     const part = text(q.part, '질문할 부문', 100);
-    if (part && !parts.includes(part)) throw new Bad(`'${label}' 질문의 부문 확인 필요`);
-    return { id, type: q.type, label, required: q.required === true, options, part };
+    if (part && !parts.includes(part)) throw new Bad(`'${label.slice(0, 30)}' 질문의 부문 확인 필요`);
+    return { id, type: q.type, label, required: !notice && q.required === true, options, part };
   });
 }
 // 질문이 나중에 바뀌어도 알아볼 수 있게 답변에 질문 글을 함께 저장합니다.
@@ -80,7 +81,7 @@ function answerList(questions, given) {
   const split = questions?.find((q) => q.type === 'part');
   const picked = split && given && Object.hasOwn(given, split.id) ? given[split.id] : '';
   if (split && !split.options.includes(picked)) throw new Bad('부문 선택 필요');
-  return (questions ?? []).filter((q) => !q.part || q.part === picked).map((q) => {
+  return (questions ?? []).filter((q) => q.type !== 'notice' && (!q.part || q.part === picked)).map((q) => {
     const raw = given && Object.hasOwn(given, q.id) ? given[q.id] : '';
     let value;
     if (q.type === 'multi') {

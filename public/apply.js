@@ -26,7 +26,7 @@ function render(c, today) {
     card([c.is_team ? '대표 이름' : '이름', must()], el('input', { name: 'name', required: true, maxlength: 20, autocomplete: 'name' })),
     c.is_team && card(['팀원 학번과 이름', must()], el('textarea', { name: 'members', required: true, maxlength: 200, rows: 2, placeholder: '20316 김하나, 20317 이두리' })),
     ...fields,
-    !others.length && card(['하고 싶은 말'], el('textarea', { name: 'message', maxlength: 500, rows: 3 })),
+    others.every((q) => q.type === 'notice') && card(['하고 싶은 말'], el('textarea', { name: 'message', maxlength: 500, rows: 3 })),
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }),
       '대회 운영을 위해 담당 선생님과 관리자가 학번, 이름, 답변을 보는 것에 동의 (동의하지 않으면 사이트 신청 불가)'),
     msg, button);

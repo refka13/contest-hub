@@ -1,7 +1,7 @@
 import { el } from './common.js';
 
 // 신청서 질문입니다. 만드는 칸(추가하기, 관리자)과 답하는 칸(신청서)이 함께 씁니다.
-const TYPES = [['short', '단답'], ['long', '장문'], ['choice', '하나 고르기'], ['multi', '여러 개 고르기']];
+const TYPES = [['short', '단답'], ['long', '장문'], ['choice', '하나 고르기'], ['multi', '여러 개 고르기'], ['notice', '공지사항 (글만 표시)']];
 const MAX = 20;
 const button = (label, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, label);
 const newId = () => [...crypto.getRandomValues(new Uint8Array(5))].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -16,6 +16,9 @@ function optionRow(value = '', name = '선택지', placeholder = name, onremove 
 function questionCard(q, onchange, parts) {
   const title = el('input', { maxlength: 200, required: true, placeholder: '예: 참가하고 싶은 이유', 'aria-label': '질문' });
   title.value = q.label;
+  // 공지사항은 답을 받지 않으므로 질문 칸 대신 긴 글 칸을 씁니다.
+  const notice = el('textarea', { maxlength: 1000, required: true, rows: 4, placeholder: '예: 준비물은 각자 가져오기', 'aria-label': '공지사항 내용' });
+  notice.value = q.label;
   const type = el('select', { 'aria-label': '답변 방식' }, ...TYPES.map(([v, l]) => el('option', { value: v }, l)));
   type.value = q.type;
   const list = el('ol', {}, ...q.options.map((o) => optionRow(o)));
@@ -24,6 +27,10 @@ function questionCard(q, onchange, parts) {
   const required = el('input', { type: 'checkbox', checked: q.required });
   // 숨긴 선택지는 화면에서 없애야 빈 칸 때문에 제출이 막히지 않습니다.
   const sync = () => {
+    const reading = type.value === 'notice';
+    const [from, to] = reading ? [title, notice] : [notice, title];
+    if (head.contains(from)) { to.value = from.value; from.replaceWith(to); }
+    must.hidden = reading;
     const picking = ['choice', 'multi'].includes(type.value);
     if (picking && !list.children.length) list.append(optionRow(), optionRow());
     if (picking) card.insertBefore(options, foot); else options.remove();
@@ -37,11 +44,12 @@ function questionCard(q, onchange, parts) {
   const who = el('select', { 'aria-label': '질문할 부문' });
   const whoLabel = el('label', { class: 'who' }, '질문할 부문', who);
   who.addEventListener('change', () => { part = parts()[who.value] ?? null; });
-  const foot = el('div', { class: 'question-foot' },
-    el('label', { class: 'check' }, required, '필수 답변'),
+  const must = el('label', { class: 'check' }, required, '필수 답변');
+  const foot = el('div', { class: 'question-foot' }, must,
     button('위로', () => move(-1)), button('아래로', () => move(1)),
-    button('질문 삭제', () => { card.remove(); onchange(); }, { class: 'danger' }));
-  const card = el('li', { class: 'question' }, el('div', { class: 'question-head' }, title, type), whoLabel, foot);
+    button('삭제', () => { card.remove(); onchange(); }, { class: 'danger' }));
+  const head = el('div', { class: 'question-head' }, q.type === 'notice' ? notice : title, type);
+  const card = el('li', { class: 'question' }, head, whoLabel, foot);
   type.addEventListener('change', sync);
   sync();
   card.pickedPart = () => part;
@@ -54,7 +62,7 @@ function questionCard(q, onchange, parts) {
   };
   card.syncParts();
   card.read = () => ({
-    id: q.id, type: type.value, label: title.value, required: required.checked, part: part ? part.firstChild.value.trim() : '',
+    id: q.id, type: type.value, label: type.value === 'notice' ? notice.value : title.value, required: type.value !== 'notice' && required.checked, part: part ? part.firstChild.value.trim() : '',
     options: options.isConnected ? [...list.querySelectorAll('input')].map((i) => i.value) : [],
   });
   return card;
@@ -120,6 +128,7 @@ export function showPart(questions, fields, part) {
 }
 export function answerFields(questions) {
   return questions.map((q) => {
+    if (q.type === 'notice') return el('section', { class: 'form-card form-notice' }, el('h2', {}, '공지사항'), el('p', { class: 'pre' }, q.label));
     const name = `q:${q.id}`;
     const title = [q.label, q.required && el('span', { class: 'must' }, ' 필수')];
     if (q.type === 'choice' || q.type === 'multi') {
@@ -131,5 +140,5 @@ export function answerFields(questions) {
       el(q.type === 'long' ? 'textarea' : 'input', { name, required: q.required, maxlength: q.type === 'long' ? 1000 : 200, ...(q.type === 'long' && { rows: 4 }) }));
   });
 }
-export const readAnswers = (questions, data) => Object.fromEntries(questions.map((q) => [q.id,
+export const readAnswers = (questions, data) => Object.fromEntries(questions.filter((q) => q.type !== 'notice').map((q) => [q.id,
   q.type === 'multi' ? data.getAll(`q:${q.id}`) : data.get(`q:${q.id}`) ?? '']));
