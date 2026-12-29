@@ -134,6 +134,16 @@ html { scroll-behavior: smooth; }
 .manage { display: grid; gap: 1rem; margin-top: 1rem; }
 .manage > button { justify-self: start; }
 
+/* 구글 로그인 */
+#account { margin-bottom: 1.5rem; }
+.login-box { padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.login-box > p { margin: 0 0 .7rem; }
+.login-box .google { min-height: 44px; }
+.login-box .note { margin: .7rem 0 0; }
+.my-teams { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; }
+.my-teams button { width: 100%; display: grid; gap: .2rem; text-align: left; background: var(--paper); }
+.my-teams small { font-weight: 400; color: var(--soft); }
+
 /* 팀원 모집 */
 .team-line { margin: 1.5rem 0 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
 .team-line summary { display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; cursor: pointer; list-style: none; }

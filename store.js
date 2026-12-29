@@ -23,6 +23,7 @@ function fileStore() {
   db.team_posts ??= [];
   db.team_requests ??= [];
   db.team_interests ??= [];
+  db.account_codes ??= [];
   const save = () => {
     const tmp = new URL('db.json.tmp', dir);
     fs.writeFileSync(tmp, JSON.stringify(db, null, 1));
@@ -123,6 +124,13 @@ function fileStore() {
       db.team_interests = db.team_interests.filter((x) => x.post_id !== id);
       save();
     },
+    // 구글 계정에 묶어 둔 팀 번호
+    async accountCodes(account) { return db.account_codes.filter((x) => x.account === account).map((x) => x.code); },
+    async saveAccountCode(account, code) {
+      if (db.account_codes.some((x) => x.account === account && x.code === code)) return;
+      db.account_codes.push({ account, code });
+      save();
+    },
     async teamInterests(ids) { return ids.map((post_id) => ({ post_id, n: db.team_interests.filter((x) => x.post_id === post_id).length })); },
     async setTeamInterest(post_id, visitor, on) {
       db.team_interests = db.team_interests.filter((x) => x.post_id !== post_id || x.visitor !== visitor);
@@ -156,7 +164,8 @@ function remoteStore(url, secret) {
   const methods = ['list', 'get', 'insert', 'update', 'setStatus', 'remove', 'upsertExternal', 'addVisit',
     'apply', 'applications', 'findApplication', 'cancel', 'saveFile', 'getFile', 'removeFile',
     'teamPosts', 'getTeamPost', 'findTeamPost', 'insertTeamPost', 'updateTeamPost', 'removeTeamPost',
-    'teamRequests', 'findTeamRequest', 'insertTeamRequest', 'updateTeamRequest', 'removeTeamRequest', 'teamInterests', 'setTeamInterest'];
+    'teamRequests', 'findTeamRequest', 'insertTeamRequest', 'updateTeamRequest', 'removeTeamRequest', 'teamInterests', 'setTeamInterest',
+    'accountCodes', 'saveAccountCode'];
   return { name: 'supabase', ...Object.fromEntries(methods.map((m) => [m, call(m)])) };
 }
 

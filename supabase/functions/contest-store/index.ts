@@ -75,6 +75,13 @@ function supabaseStore(url: string, key: string): Record<string, (...args: any[]
     async insertTeamPost(data) { ok(await posts().insert(data)); },
     async updateTeamPost(id, data) { ok(await posts().update(data).eq('id', id)); },
     async removeTeamPost(id) { ok(await posts().delete().eq('id', id)); },
+    // 구글 계정에 묶어 둔 팀 번호
+    async accountCodes(account) {
+      return ok(await sb.from('account_codes').select('code').eq('account', account).order('created_at')).map((r: any) => r.code);
+    },
+    async saveAccountCode(account, code) {
+      ok(await sb.from('account_codes').upsert({ account, code }, { onConflict: 'account,code', ignoreDuplicates: true }));
+    },
     async teamInterests(ids) { return ok(await sb.from('team_interest_counts').select('*').in('post_id', ids)); },
     async setTeamInterest(post_id, visitor, on) {
       const table = sb.from('team_interests');

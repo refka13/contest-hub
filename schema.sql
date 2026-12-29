@@ -160,3 +160,14 @@ alter table public.team_posts enable row level security;
 alter table public.team_requests enable row level security;
 revoke all on public.team_posts, public.team_requests, public.team_interests, public.team_interest_counts from anon, authenticated;
 grant all on public.team_posts, public.team_requests, public.team_interests, public.team_interest_counts to service_role;
+
+-- 구글 계정에 묶어 둔 팀 번호입니다. account는 구글 계정 번호를 되돌릴 수 없게 바꾼 값입니다.
+create table if not exists public.account_codes (
+  account text not null,
+  code text not null,
+  created_at timestamptz not null default now(),
+  primary key (account, code)
+);
+alter table public.account_codes enable row level security;
+revoke all on public.account_codes from anon, authenticated;
+grant all on public.account_codes to service_role;

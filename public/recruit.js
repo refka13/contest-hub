@@ -22,17 +22,17 @@ function render(c, today) {
     field('모집 마감일', el('input', { name: 'until', type: 'date', required: true, min: today, max: c.ends_on }), `대회 마감: ${day(c.ends_on)}`),
     questField(),
     field('내가 미리 해둔 것', el('input', { name: 'owner_done', maxlength: 200, placeholder: '급식실에 잔반 양 물어봄' }), '안 써도 됨. 쓰면 신청이 늘어남. 진짜 아이디어는 쓰지 않기', false),
-    field('모집 공지', area('notice', 4, 1000, '연락 안 되면 팀에서 빠질 수 있음\n각자 맡은 건 1월 8일까지 단톡에 올리기'), '연락처나 오픈채팅 링크는 쓰지 않기. 아래 팀 공지에 쓰기'),
+    field('모집 공지', area('notice', 4, 1000, '연락 안 되면 팀에서 빠질 수 있음\n각자 맡은 건 1월 8일까지 단톡에 올리기'), '오픈채팅 링크 써도 됨. 모두에게 보이니 전화번호는 쓰지 않기'),
     part('팀원에게만 보이는 내용', '신청만 한 사람에게는 안 보임. 관리자는 확인 가능'),
     field('진짜 아이디어', area('idea', 5, 2000, '잔반 사진을 AI로 분석해서 다음 날 급식 양 정하기'), '20자 이상. 내 팀 보기에서 아이디어 열기를 누른 팀원에게만 보임. 쓴 시간이 기록되고 나중에 수정 불가'),
-    field('팀 공지', area('team_notice', 4, 1000, '오픈채팅 링크, 각자 할 것과 날짜', { required: false }), '받은 팀원에게 바로 보임. 나중에 쓰거나 바꾸기 가능', false),
+    field('팀 공지', area('team_notice', 4, 1000, '오픈채팅 링크, 각자 할 것과 날짜', { required: false }), '팀원만 들어올 오픈채팅 링크는 여기에 쓰기. 나중에 쓰거나 바꾸기 가능', false),
     part('모집하는 사람', '학년만 모두에게 보임'),
     choices('내 학년', 'grade', grades), ...who(),
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }), '팀원 모집을 위해 관리자가 학번, 이름, 쓴 내용을 보고, 받아준 팀원이 이름을 보는 것에 동의 (동의하지 않으면 모집 불가)'),
   ], async (f) => {
     const body = { ...Object.fromEntries(f), size: Number(f.get('size')), grade: Number(f.get('grade')), grades: f.getAll('grades').map(Number), agree: f.has('agree') };
-    const { code } = await api(`/contests/${id}/teams`, { method: 'POST', body });
-    return codeBox('모집 글 작성 완료', code, '관리자 확인 후 공개. 신청자 확인과 팀 공지 수정은 내 팀 보기에서');
+    const done = await api(`/contests/${id}/teams`, { method: 'POST', body });
+    return codeBox('모집 글 작성 완료', done, '관리자 확인 후 공개. 신청자 확인과 팀 공지 수정은 내 팀 보기에서');
   });
   page.replaceChildren(backLink(), el('section', { class: 'form-card form-head' }, el('h1', {}, '팀원 모집하기'), el('p', {}, c.title),
     c.kind !== 'school' && el('p', { class: 'muted' }, '팀 참가가 되는 대회인지 원문에서 먼저 확인')), form);
