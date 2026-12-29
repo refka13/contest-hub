@@ -153,4 +153,8 @@ const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
 if (Boolean(SUPABASE_URL) !== Boolean(SUPABASE_SERVICE_ROLE_KEY)) {
   throw new Error('SUPABASE_URL과 SUPABASE_SERVICE_ROLE_KEY를 둘 다 넣거나 둘 다 비워 주세요.');
 }
+// 잘못된 키로 요청하면 오류 기록에 키가 그대로 찍히므로, 값은 보여주지 않고 미리 막습니다.
+if (SUPABASE_SERVICE_ROLE_KEY && !/^(sb_secret_|eyJ)[\w.-]+$/.test(SUPABASE_SERVICE_ROLE_KEY)) {
+  throw new Error('SUPABASE_SERVICE_ROLE_KEY 형식이 잘못됐어요. sb_secret_ 또는 eyJ로 시작하는 키 전체를 줄바꿈 없이 넣어 주세요.');
+}
 export const store = SUPABASE_URL ? supabaseStore(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) : fileStore();
