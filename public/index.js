@@ -120,11 +120,7 @@ try {
   data.contests = data.contests.filter(forHighSchool);
   const best = pick(data.contests);
   $('pick').replaceChildren(best ? pickCard(best) : el('p', {}, '지금 접수 중인 대회가 없어요.'));
-  // 첫 화면: 대회 수와 가장 급한 대회 3개 (서버가 마감 순서로 보내 줍니다.)
-  const open = data.contests.filter((c) => !c.starts_on || c.starts_on <= data.today);
   if (data.contests.length) $('go').textContent = `대회 ${data.contests.length}개 보러 가기`;
-  $('soonest').replaceChildren(...open.slice(0, 3).map((c) => el('li', {}, el('a', { href: `/contest?id=${c.id}` },
-    el('strong', {}, dday(c, data.today)), el('span', {}, c.title)))));
   $('category').append(...[...new Set(data.contests.map((c) => c.category).filter(Boolean))].sort().map((c) => el('option', { value: c }, c)));
   render();
   revealOnScroll();
