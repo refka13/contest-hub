@@ -31,7 +31,19 @@ export function dday(c, today) {
   return n < 0 ? '마감' : n === 0 ? '오늘 마감' : `D-${n}`;
 }
 export const day = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('ko-KR', { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'short' });
+// 긴 대상 목록을 "중·고등학생, 일반인"처럼 줄입니다.
+export function shortTarget(c) {
+  if (c.kind === 'school') return c.target;
+  if (c.target.includes('누구나')) return '누구나';
+  const has = (w) => c.target.split(', ').includes(w);
+  const pupils = [['초등학생', '초'], ['중학생', '중'], ['고등학생', '고']].filter(([w]) => has(w)).map(([, s]) => s);
+  return [pupils.length && `${pupils.join('·')}등학생`.replace(/^중등학생$/, '중학생').replace(/중등학생$/, '중학생'),
+    has('대학생') && '대학생', has('일반인') && '일반인'].filter(Boolean).join(', ') || c.target;
+}
 export const kindName = (c) => (c.kind === 'school' ? '교내' : '교외');
+// 분야마다 색을 다르게 합니다. 목록에 없는 분야(교내대회에서 직접 적은 것)는 기본색입니다.
+const SUBJECT = [[/문학|글쓰기|국어|독서/, 'words'], [/과학|수학|IT|코딩|영어|학문/, 'science'], [/아이디어|창업|발명/, 'idea']];
+export const subject = (name) => name && el('span', { class: `subject ${SUBJECT.find(([re]) => re.test(name))?.[1] ?? ''}` }, name);
 export const tag = (c) => el('span', { class: `tag ${c.kind}` }, kindName(c));
 
 // 이름 대신 무작위 번호로 같은 브라우저인지만 구분합니다.

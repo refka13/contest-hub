@@ -12,12 +12,11 @@
 <script type="module" src="/index.js"></script>
 </head>
 <body>
-<header class="top"><a class="brand" href="/">대회 게시판</a><nav><a href="/my">내 신청 확인</a></nav></header>
+<header class="top"><a class="brand" href="/">대회 게시판</a><nav><a href="/add">교내대회 추가하기</a></nav></header>
 <main>
 <section class="board" aria-labelledby="board-title">
-  <h1 id="board-title">곧 마감되는 대회</h1>
-  <p id="board-date"></p>
-  <ol id="soon"></ol>
+  <h1 id="board-title">추천 대회</h1>
+  <div id="pick"></div>
 </section>
 <section aria-label="대회 목록">
   <div class="filters">
@@ -26,11 +25,11 @@
       <button type="button" data-kind="school" aria-pressed="false">교내대회</button>
       <button type="button" data-kind="external" aria-pressed="false">교외대회</button>
     </div>
-    <select id="category" aria-label="분야"><option value="">모든 분야</option></select>
+    <select id="category" aria-label="과목"><option value="">모든 과목</option></select>
     <input id="search" type="search" placeholder="대회 이름, 주최 검색" aria-label="대회 검색">
   </div>
   <p id="count" class="muted" role="status"></p>
-  <ul id="list" class="rows"></ul>
+  <div id="list"></div>
 </section>
 </main>
 <footer>학교 프로젝트로 학생이 만든 사이트입니다. 교외대회 정보 출처: <a href="https://www.contestkorea.com" target="_blank" rel="noopener">콘테스트코리아</a>. 정확한 내용은 원문에서 확인하세요.</footer>

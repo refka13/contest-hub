@@ -12,7 +12,7 @@
 <script type="module" src="/admin.js"></script>
 </head>
 <body>
-<header class="top"><a class="brand" href="/">대회 게시판</a><nav><a href="/my">내 신청 확인</a></nav></header>
+<header class="top"><a class="brand" href="/">대회 게시판</a><nav><a href="/add">교내대회 추가하기</a></nav></header>
 <main>
 <form id="login" class="form narrow">
   <h1>관리자</h1>
@@ -23,6 +23,7 @@
   <div class="bar"><h1>대회 관리</h1><button type="button" id="logout">나가기</button></div>
   <section>
     <div class="bar"><h2>교내대회</h2><button type="button" id="add" class="primary">교내대회 올리기</button></div>
+    <p id="asked" class="muted"></p>
     <ul id="school" class="rows"></ul>
   </section>
   <section>

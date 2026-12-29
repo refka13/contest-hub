@@ -1,4 +1,5 @@
 import { api, el, day, dday } from './common.js';
+import { contestFields, contestValues } from './fields.js';
 
 const $ = (id) => document.getElementById(id);
 let key = sessionStorage.getItem('admin') ?? '';
@@ -47,7 +48,8 @@ function render() {
     $(kind).replaceChildren(...(rows.length ? rows.map(row) : [el('li', { class: 'empty' }, empty)]));
     return rows;
   };
-  fill('school', '아직 올린 교내대회가 없어요.');
+  const asked = fill('school', '아직 올린 교내대회가 없어요.').filter((c) => c.status === 'pending');
+  $('asked').textContent = asked.length ? `학생이 추가한 대회 ${asked.length}개가 확인을 기다려요. 내용을 보고 공개하기를 눌러 주세요.` : '';
   const pending = fill('external', '가져온 교외대회가 없어요.').filter((c) => c.status === 'pending');
   $('pending').textContent = pending.length ? `확인을 기다리는 대회 ${pending.length}개` : '';
   $('publish-all').hidden = !pending.length;
@@ -59,39 +61,17 @@ const remove = run(async (c) => {
   await load();
 });
 
-const FIELDS = [
-  ['title', '대회 이름', { required: true, maxlength: 100 }],
-  ['category', '분야', { maxlength: 30, placeholder: '과학, 미술, 글쓰기' }],
-  ['host', '담당', { maxlength: 60, placeholder: '과학부' }],
-  ['target', '대상', { maxlength: 100, placeholder: '1~2학년' }],
-  ['starts_on', '신청 시작일', { type: 'date' }],
-  ['ends_on', '신청 마감일', { type: 'date', required: true }],
-  ['event_info', '대회 날짜와 장소', { maxlength: 200 }],
-  ['award', '상', { area: 2, maxlength: 300, placeholder: '최우수 1명, 우수 2명, 장려 3명' }],
-  ['summary', '대회 소개', { area: 4, maxlength: 2000 }],
-  ['submit_items', '제출할 것', { area: 2, maxlength: 500 }],
-  ['criteria', '심사 기준', { area: 2, maxlength: 500 }],
-  ['form_url', '양식 링크', { type: 'url', maxlength: 500, placeholder: '구글 드라이브 등 양식 파일 주소' }],
-  ['contact', '문의', { maxlength: 100 }],
-  ['capacity', '정원 (비우면 제한 없음)', { type: 'number', min: 1, max: 10000 }],
-];
 function openEditor(c = {}) {
   const msg = el('p', { class: 'error', role: 'alert' });
   $('edit').replaceChildren(
     el('h2', {}, c.id ? '교내대회 수정' : '교내대회 올리기'),
-    ...FIELDS.map(([name, label, { area, ...attrs }]) => {
-      const input = el(area ? 'textarea' : 'input', { name, ...attrs, ...(area && { rows: area }) });
-      input.value = c[name] ?? '';
-      return el('label', {}, label, input);
-    }),
-    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'is_team', checked: c.is_team }), '팀으로 참가하는 대회 (정원은 팀 수로 세요)'),
+    ...contestFields(c),
     msg,
     el('div', { class: 'actions' }, el('button', { class: 'primary' }, c.id ? '저장하기' : '올리기'),
       el('button', { type: 'button', onclick: () => $('editor').close() }, '닫기')));
   $('edit').onsubmit = async (e) => {
     e.preventDefault();
-    const f = new FormData($('edit'));
-    const body = { ...Object.fromEntries(f), is_team: f.has('is_team'), status: c.status };
+    const body = { ...contestValues($('edit')), status: c.status };
     try {
       await call(c.id ? `/contests/${c.id}` : '/contests', { method: c.id ? 'PUT' : 'POST', body });
       $('editor').close();

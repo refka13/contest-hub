@@ -1,4 +1,4 @@
-// 콘테스트코리아 목록에서 대회 이름, 분야, 주최, 대상, 접수 기간, 원문 링크만 가져옵니다.
+// 콘테스트코리아에서 대회 이름, 분야, 주최, 대상, 접수 기간, 시상내역, 원문 링크만 가져옵니다.
 // 포스터와 상세 설명은 저작권 때문에 가져오지 않습니다.
 
 const BASE = 'https://www.contestkorea.com/sub/';
@@ -58,24 +58,63 @@ export function parseList(html, today) {
   return rows;
 }
 
-export async function fetchExternal() {
+// "상금(총상금 : 2,250만원 / 1위 : 300만원)"을 "총상금 2,250만원, 1위 300만원"으로 줄입니다.
+export function parseAward(html) {
+  const s = clean(html.replace(/<!--[\s\S]*?-->/g, '').match(/<th[^>]*>\s*시상내역\s*<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/)?.[1] ?? '');
+  const money = s.match(/^(상금[^(]*)\((.*)\)$/);
+  if (!money) return s.replace(/^기타\s*:\s*/, '').slice(0, 200);
+  const parts = money[2].split('/').map((p) => p.replace(/\s*:\s*/, ' ').trim()).filter((p) => p && !/(^|\s)-$/.test(p));
+  if (money[1].includes('상품')) parts.push('상품');
+  return (parts.join(', ') || money[1].trim()).slice(0, 200);
+}
+
+// 상세 설명에서 대통령상, 국무총리상, 우리나라 부처 장관상이 있는지만 찾습니다. 외국 장관상은 세지 않습니다.
+const MINISTRY = '교육부|과학기술정보통신부|과기정통부|문화체육관광부|문체부|행정안전부|환경부|기후에너지환경부|여성가족부|성평등가족부|보건복지부|산업통상자원부|산업통상부|중소벤처기업부|농림축산식품부|해양수산부|국토교통부|통일부|외교부|법무부|국방부|고용노동부|기획재정부|재정경제부|국가보훈부';
+export function parseTopAwards(html) {
+  const from = html.indexOf('view_detail_area');
+  if (from < 0) return [];
+  // 뒤에 나오는 다른 대회 목록은 빼고, 이 대회 설명만 봅니다.
+  const end = html.indexOf('class="list_style_2"', from);
+  const s = clean(html.slice(from, end < 0 ? undefined : end));
+  const found = [];
+  if (/대통령상/.test(s)) found.push('대통령상');
+  if (/(?<!부)총리상/.test(s)) found.push('국무총리상');
+  for (const m of s.matchAll(new RegExp(`(${MINISTRY})\\s*장관상`, 'g'))) found.push(`${m[1]} 장관상`);
+  return [...new Set(found)].slice(0, 3);
+}
+
+const pause = () => new Promise((r) => setTimeout(r, 1000)); // 상대 서버에 부담을 주지 않도록 1초씩 쉽니다.
+async function getPage(url) {
+  const res = await fetch(url, { headers: { 'User-Agent': 'school-contest-list/0.1' }, signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`콘테스트코리아 응답 ${res.status}`);
+  return res.text();
+}
+
+// knownAwards: 이미 상을 알고 있는 대회(source_id → 상). 모르는 대회만 원문 페이지를 한 번 읽습니다.
+export async function fetchExternal(knownAwards = new Map()) {
   const today = todayKST();
   const found = new Map();
   let listed = 0;
   const pages = Object.keys(CATEGORIES).flatMap((code) => Array.from({ length: PAGES }, (_, i) => [code, i + 1]));
   for (const [i, [code, page]] of pages.entries()) {
-    if (i) await new Promise((r) => setTimeout(r, 1000)); // 상대 서버에 부담을 주지 않도록 1초씩 쉽니다.
-    const res = await fetch(`${BASE}list.php?int_gbn=1&Txt_bcode=${code}&page=${page}`, {
-      headers: { 'User-Agent': 'school-contest-list/0.1' }, signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`콘테스트코리아 응답 ${res.status}`);
-    const html = await res.text();
+    if (i) await pause();
+    const html = await getPage(`${BASE}list.php?int_gbn=1&Txt_bcode=${code}&page=${page}`);
     if (html.includes('list_style_2')) listed++;
     for (const row of parseList(html, today)) {
       if (Object.values(CATEGORIES).includes(row.category)) found.set(row.source_id, row);
     }
   }
   if (!listed || !found.size) throw new Error('목록을 읽지 못했어요. 사이트 구조가 바뀌었을 수 있어요.');
+  for (const row of found.values()) {
+    row.award = knownAwards.get(row.source_id) ?? '';
+    if (row.award) continue;
+    await pause();
+    // 한 대회를 못 읽어도 나머지는 계속 가져오고, 다음 날 다시 시도합니다.
+    try {
+      const html = await getPage(row.source_url);
+      row.award = [...parseTopAwards(html), parseAward(html)].filter(Boolean).join(', ');
+    } catch (e) { console.error('상 정보를 못 읽음:', row.source_id, e.message); }
+  }
   const fetched_at = new Date().toISOString();
   return [...found.values()].map((r) => ({ ...r, fetched_at }));
 }

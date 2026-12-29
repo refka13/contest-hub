@@ -57,7 +57,7 @@ function schoolContest(b) {
   if (capacity !== null && !(Number.isInteger(capacity) && capacity > 0 && capacity <= 10000)) throw new Bad('정원은 1 이상의 숫자로 적어 주세요.');
   return {
     kind: 'school', starts_on, ends_on, capacity,
-    status: b.status === 'hidden' ? 'hidden' : 'published',
+    status: ['hidden', 'pending'].includes(b.status) ? b.status : 'published',
     is_team: b.is_team === true,
     title: text(b.title, '대회 이름', 100, true),
     category: text(b.category, '분야', 30),
@@ -100,6 +100,14 @@ app.post('/api/contests/:id/visit', h(async (req, res) => {
 }));
 
 const writeLimit = limit(1, 100);
+// 학생이 추가한 교내대회는 관리자가 공개하기 전까지 보이지 않습니다.
+app.post('/api/contests', limit(60, 60), h(async (req, res) => {
+  const waiting = (await store.list({ status: 'pending' })).filter((c) => c.kind === 'school');
+  if (waiting.length >= 100) throw new Bad('확인을 기다리는 대회가 너무 많아요. 나중에 다시 추가해 주세요.', 429);
+  await store.insert(schoolContest({ ...req.body, status: 'pending' }));
+  res.status(201).json({ ok: true });
+}));
+
 const CODE = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 app.post('/api/contests/:id/apply', writeLimit, h(async (req, res) => {
   const c = await published(req.params.id);
@@ -189,7 +197,8 @@ admin.get('/contests/:id/applications', h(async (req, res) => {
 let importing = null;
 function runImport() {
   importing ??= (async () => {
-    const rows = await fetchExternal();
+    const known = new Map((await store.list()).filter((c) => c.source_id && c.award).map((c) => [c.source_id, c.award]));
+    const rows = await fetchExternal(known);
     await store.upsertExternal(rows);
     if (AUTO_PUBLISH === 'true') {
       // 관리자가 숨긴 대회는 pending이 아니므로 다시 공개되지 않습니다.
