@@ -48,10 +48,14 @@ export function awards(c) {
   const big = (p) => /대통령상|총리상|장관상/.test(p) && p.length <= 30;
   return { top: parts.filter(big), rest: parts.filter((p) => !big(p)) };
 }
+// 상금이나 상장이 아닌 특이한 상입니다. 글자 색을 다르게 보여 줍니다.
+const SPECIAL = /국가대표|출전|면제|출간|연재|계약|투자|지원|채용|인턴|입학|연수|탐방|특전|등단|데뷔|특허|멘토링|(교육감|시장|도지사|총장|국회의원|의장)상/;
+export const isSpecial = (part) => SPECIAL.test(part) && part.length <= 60;
 export function awardLine(c) {
   const { top, rest } = awards(c);
   if (!top.length && !rest.length) return c.kind === 'school' ? '대회 페이지에서 확인' : '원문에서 확인';
-  return el('span', {}, ...top.map((t) => el('strong', { class: 'big-award' }, t)), rest.join(', '));
+  return el('span', {}, ...top.map((t) => el('strong', { class: 'big-award' }, t)),
+    ...rest.flatMap((p, i) => [i > 0 && ', ', isSpecial(p) ? el('span', { class: 'special-award' }, p) : p]));
 }
 export const kindName = (c) => (c.kind === 'school' ? '교내' : '교외');
 // 분야마다 색을 다르게 합니다. 목록에 없는 분야(교내대회에서 직접 적은 것)는 기본색입니다.

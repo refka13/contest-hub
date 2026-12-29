@@ -57,6 +57,7 @@ footer { color: var(--soft); font-size: .875rem; padding-block: 2.5rem; }
 .name { font-weight: 700; font-size: 1.1rem; line-height: 1.4; }
 .host { margin-bottom: .5rem; }
 .big-award { display: inline-block; margin-right: .5rem; padding: 0 .5rem; border-radius: 4px; background: #fbeebc; color: #6b4e08; }
+.special-award { color: #b0246a; font-weight: 700; }
 .clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tag { font-size: .8rem; font-weight: 700; padding: .1rem .55rem; border-radius: 99px; border: 1px solid currentColor; }
 .tag.school { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
