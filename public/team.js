@@ -35,7 +35,7 @@ function request(r, i, full) {
 }
 function ownerView(d) {
   const t = d.team;
-  const notice = el('textarea', { rows: 5, maxlength: 1000, 'aria-label': '팀 공지', placeholder: '오픈채팅 링크, 첫 모임 시간과 장소' });
+  const notice = el('textarea', { rows: 5, maxlength: 1000, 'aria-label': '팀 공지', placeholder: '오픈채팅 링크, 각자 할 것과 날짜' });
   notice.value = d.team_notice;
   const live = !['관리자 확인 중', '숨김'].includes(t.state);
   return [

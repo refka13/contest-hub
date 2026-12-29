@@ -3,7 +3,6 @@
 // 신청 상태: waiting(확인 전) > accepted(팀원) > member(아이디어까지 열린 팀원)
 import { randomInt } from 'node:crypto';
 
-const PACES = ['가볍게', '꾸준히', '빡세게'];
 const CODE = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode = () => Array.from({ length: 10 }, () => CODE[randomInt(CODE.length)]).join('');
 
@@ -20,7 +19,6 @@ export function similar(a, b) {
 }
 
 export function teamRoutes({ app, admin, store, h, Bad, text, date, published, todayKST, writeLimit, codeLimit, UUID }) {
-  const one = (v, list, label) => { if (!list.includes(v)) throw new Bad(`'${label}' 선택 필요`); return v; };
   const long = (v, label, min, max) => {
     const s = text(v, label, max, true);
     if (s.replace(/\s/g, '').length < min) throw new Bad(`'${label}' ${min}자 이상 필요`);
@@ -40,7 +38,7 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
     : accepted(requests).length >= p.size ? '모집 완료' : p.closed || p.until < todayKST() ? '모집 마감' : '모집 중');
   // 여기 적은 것만 밖으로 나갑니다. 아이디어, 팀 공지, 이름, 학번은 넣지 않습니다.
   const open = (p, requests, viewers) => ({
-    id: p.id, contest_id: p.contest_id, topic: p.topic, notice: p.notice, pace: p.pace, pace_note: p.pace_note, quest: p.quest, grade: p.grade, grades: p.grades,
+    id: p.id, contest_id: p.contest_id, topic: p.topic, notice: p.notice, quest: p.quest, grade: p.grade, grades: p.grades,
     owner_done: p.owner_done, viewers,
     size: p.size, until: p.until, joined: accepted(requests).length, state: state(p, requests),
   });
@@ -87,7 +85,7 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
       grade: grade(b.grade), grades,
       contest_id: c.id, code: newCode(), until, size, student_no: studentNo(b.student_no), name: text(b.name, '이름', 20, true),
       topic: text(b.topic, '큰 주제', 60, true), notice: text(b.notice, '모집 공지', 1000, true),
-      pace: one(b.pace, PACES, '페이스'), pace_note: text(b.pace_note, '모이는 때', 60, true), quest: long(b.quest, '입장 퀘스트', 5, 300),
+      quest: long(b.quest, '입장 퀘스트', 5, 300),
       owner_done: text(b.owner_done, '미리 해둔 것', 200),
       idea: long(b.idea, '진짜 아이디어', 20, 2000), team_notice: text(b.team_notice, '팀 공지', 1000),
     };

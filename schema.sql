@@ -118,8 +118,6 @@ create table if not exists public.team_posts (
   closed boolean not null default false,
   topic text not null,
   notice text not null,
-  pace text not null,
-  pace_note text not null,
   quest text not null,
   grade int not null check (grade between 1 and 3),
   grades int[] not null,
