@@ -120,6 +120,12 @@ function revealOnScroll() {
   for (const x of document.querySelectorAll('.board, .filters, .group, .cards li')) { x.classList.add('reveal'); show.observe(x); }
 }
 
+// 목록이 늦게 떠서 브라우저가 보던 자리를 못 찾을 수 있어 직접 기억했다가 돌아갑니다.
+addEventListener('pagehide', () => { try { sessionStorage.setItem('scroll', scrollY); } catch { /* 저장이 막힌 브라우저 */ } });
+function goBackToPlace() {
+  try { scrollTo({ top: Number(sessionStorage.getItem('scroll')) || 0, behavior: 'instant' }); } catch { /* 저장이 막힌 브라우저 */ }
+}
+
 try {
   data = await api('/contests');
   data.contests = data.contests.filter(forHighSchool);
@@ -129,4 +135,5 @@ try {
   $('category').append(...[...new Set(data.contests.map((c) => c.category).filter(Boolean))].sort().map((c) => el('option', { value: c }, c)));
   render();
   revealOnScroll();
+  if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') goBackToPlace();
 } catch (e) { $('list').replaceChildren(el('p', { class: 'empty' }, e.message)); }
