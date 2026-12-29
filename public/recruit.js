@@ -28,7 +28,8 @@ function render(c, today) {
     field('팀 공지', area('team_notice', 4, 1000, '오픈채팅 링크, 각자 할 것과 날짜', { required: false }), '팀원만 들어올 오픈채팅 링크는 여기에 쓰기. 나중에 쓰거나 바꾸기 가능', false),
     part('모집하는 사람', '학년만 모두에게 보임'),
     choices('내 학년', 'grade', grades), ...who(),
-    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }), '팀원 모집을 위해 관리자가 학번, 이름, 쓴 내용을 보고, 받아준 팀원이 이름을 보는 것에 동의 (동의하지 않으면 모집 불가)'),
+    field('메일 주소', el('input', { name: 'email', type: 'email', maxlength: 100, autocomplete: 'email' }), '안 써도 됨. 신청이 오면 메일로 알림. 다른 사람에게는 안 보임', false),
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }), '팀원 모집을 위해 관리자가 학번, 이름, 쓴 내용을 보고, 받아준 팀원이 이름을 보고, 메일 주소를 쓰면 신청 알림에만 쓰는 것에 동의 (동의하지 않으면 모집 불가)'),
   ], async (f) => {
     const body = { ...Object.fromEntries(f), size: Number(f.get('size')), grade: Number(f.get('grade')), grades: f.getAll('grades').map(Number), agree: f.has('agree') };
     const done = await api(`/contests/${id}/teams`, { method: 'POST', body });
