@@ -134,6 +134,28 @@ html { scroll-behavior: smooth; }
 .manage { display: grid; gap: 1rem; margin-top: 1rem; }
 .manage > button { justify-self: start; }
 
+/* 팀원 모집 */
+.form .part-list .part { font-weight: 400; }
+.form-part { margin-top: 1.25rem; }
+.form-part h2 { font-size: 1.25rem; }
+.note { font-size: .9rem; font-weight: 400; }
+.teams { margin-top: 2.5rem; }
+.teams .group-row h2 { margin: 0; }
+.cards .when .off { color: var(--muted, #566961); }
+.interest { margin: 1.5rem 0; }
+.interest > p { margin: 0 0 .6rem; }
+.interest [role=status] { font-size: 1.15rem; font-weight: 700; }
+.interest .note { margin: .6rem 0 0; }
+#result { display: grid; gap: 1rem; }
+#result > * { margin: 0; min-width: 0; }
+#result > section.form-card { display: grid; gap: .6rem; padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+#result > section.form-head { border-top: 10px solid var(--board); }
+#result h2, #result h3, #result .form-card p, #result .form-card dl { margin: 0; }
+#result h3 { font-size: 1.05rem; }
+#result h3 small { margin-left: .5rem; font-weight: 400; }
+#result dd, #result p, dialog dd { overflow-wrap: anywhere; }
+#result > button { justify-self: start; }
+
 /* 대회 카드 */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }
 .cards li { display: grid; }

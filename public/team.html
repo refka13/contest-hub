@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 팀 보기</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/school.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/team.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/"><img src="/school.png" alt="" width="36" height="36">대회 게시판</a><nav><a href="/add">교내대회 추가하기</a></nav></header>
+<main class="narrow">
+<h1>내 팀 보기</h1>
+<p>모집 글을 쓰거나 팀에 신청할 때 받은 10자리 팀 번호 입력</p>
+<form id="lookup" class="form">
+  <label>팀 번호<input name="code" required maxlength="10" autocomplete="off" spellcheck="false"></label>
+  <button class="primary">확인하기</button>
+</form>
+<div id="result" role="status"></div>
+</main>
+<footer>학교 프로젝트로 학생이 만든 사이트. 교외대회 정보 출처: <a href="https://www.contestkorea.com" target="_blank" rel="noopener">콘테스트코리아</a>. 정확한 내용은 원문 확인</footer>
+</body>
+</html>

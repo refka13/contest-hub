@@ -14,6 +14,8 @@ function supabaseStore(url: string, key: string): Record<string, (...args: any[]
   const contests = () => sb.from('contests');
   const files = () => sb.from('contest_files');
   const apps = () => sb.from('contest_applications');
+  const posts = () => sb.from('team_posts');
+  const requests = () => sb.from('team_requests');
   const addCounts = async (rows: any[]) => {
     if (!rows.length) return rows;
     const counts = new Map<string, any>();
@@ -61,6 +63,33 @@ function supabaseStore(url: string, key: string): Record<string, (...args: any[]
     async cancel(code) { ok(await apps().delete().eq('code', code)); },
     async saveFile(contest_id, slot, { name, data }) { ok(await files().upsert({ contest_id, slot, name, data }, { onConflict: 'contest_id,slot' })); },
     async getFile(contest_id, slot) { return ok(await files().select('name, data').eq('contest_id', contest_id).eq('slot', slot).maybeSingle()); },
+    // 팀원 모집 글과 신청
+    async teamPosts({ contest_id, status } = {}) {
+      let q = posts().select('*').order('created_at');
+      if (contest_id) q = q.eq('contest_id', contest_id);
+      if (status) q = q.eq('status', status);
+      return ok(await q);
+    },
+    async getTeamPost(id) { return ok(await posts().select('*').eq('id', id).maybeSingle()); },
+    async findTeamPost(code) { return ok(await posts().select('*').eq('code', code).maybeSingle()); },
+    async insertTeamPost(data) { ok(await posts().insert(data)); },
+    async updateTeamPost(id, data) { ok(await posts().update(data).eq('id', id)); },
+    async removeTeamPost(id) { ok(await posts().delete().eq('id', id)); },
+    async teamInterests(ids) { return ok(await sb.from('team_interest_counts').select('*').in('post_id', ids)); },
+    async setTeamInterest(post_id, visitor, on) {
+      const table = sb.from('team_interests');
+      ok(on ? await table.upsert({ post_id, visitor }, { onConflict: 'post_id,visitor', ignoreDuplicates: true })
+        : await table.delete().eq('post_id', post_id).eq('visitor', visitor));
+    },
+    async teamRequests(ids) { return ok(await requests().select('*').in('post_id', ids).order('created_at')); },
+    async findTeamRequest(code) { return ok(await requests().select('*').eq('code', code).maybeSingle()); },
+    async insertTeamRequest(data) {
+      const { error } = await requests().insert(data);
+      if (error?.code === '23505') throw new StoreError('DUPLICATE');
+      if (error) throw error;
+    },
+    async updateTeamRequest(id, data) { ok(await requests().update(data).eq('id', id)); },
+    async removeTeamRequest(id) { ok(await requests().delete().eq('id', id)); },
     async removeFile(contest_id, slot) { ok(await files().delete().eq('contest_id', contest_id).eq('slot', slot)); },
   };
 }

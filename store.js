@@ -20,6 +20,9 @@ function fileStore() {
     ? JSON.parse(fs.readFileSync(file, 'utf8'))
     : { contests: [], applications: [], visits: [] };
   db.files ??= [];
+  db.team_posts ??= [];
+  db.team_requests ??= [];
+  db.team_interests ??= [];
   const save = () => {
     const tmp = new URL('db.json.tmp', dir);
     fs.writeFileSync(tmp, JSON.stringify(db, null, 1));
@@ -68,6 +71,9 @@ function fileStore() {
       db.applications = db.applications.filter((a) => a.contest_id !== id);
       db.visits = db.visits.filter((v) => v.contest_id !== id);
       db.files = db.files.filter((f) => f.contest_id !== id);
+      db.team_posts = db.team_posts.filter((p) => p.contest_id !== id);
+      db.team_requests = db.team_requests.filter((r) => db.team_posts.some((p) => p.id === r.post_id));
+      db.team_interests = db.team_interests.filter((x) => db.team_posts.some((p) => p.id === x.post_id));
       save();
     },
     async saveFile(contest_id, slot, { name, data }) {
@@ -102,6 +108,36 @@ function fileStore() {
     async applications(contest_id) { return db.applications.filter((a) => a.contest_id === contest_id); },
     async findApplication(code) { return db.applications.find((a) => a.code === code) ?? null; },
     async cancel(code) { db.applications = db.applications.filter((a) => a.code !== code); save(); },
+    // 팀원 모집 글(team_posts)과 신청(team_requests)
+    async teamPosts({ contest_id, status } = {}) { return db.team_posts.filter((p) => (!contest_id || p.contest_id === contest_id) && (!status || p.status === status)); },
+    async getTeamPost(id) { return db.team_posts.find((p) => p.id === id) ?? null; },
+    async findTeamPost(code) { return db.team_posts.find((p) => p.code === code) ?? null; },
+    async insertTeamPost(data) {
+      db.team_posts.push({ status: 'pending', closed: false, team_notice: '', ...data, id: randomUUID(), created_at: new Date().toISOString() });
+      save();
+    },
+    async updateTeamPost(id, data) { Object.assign(db.team_posts.find((p) => p.id === id) ?? {}, data); save(); },
+    async removeTeamPost(id) {
+      db.team_posts = db.team_posts.filter((p) => p.id !== id);
+      db.team_requests = db.team_requests.filter((r) => r.post_id !== id);
+      db.team_interests = db.team_interests.filter((x) => x.post_id !== id);
+      save();
+    },
+    async teamInterests(ids) { return ids.map((post_id) => ({ post_id, n: db.team_interests.filter((x) => x.post_id === post_id).length })); },
+    async setTeamInterest(post_id, visitor, on) {
+      db.team_interests = db.team_interests.filter((x) => x.post_id !== post_id || x.visitor !== visitor);
+      if (on) db.team_interests.push({ post_id, visitor });
+      save();
+    },
+    async teamRequests(ids) { return db.team_requests.filter((r) => ids.includes(r.post_id)); },
+    async findTeamRequest(code) { return db.team_requests.find((r) => r.code === code) ?? null; },
+    async insertTeamRequest(data) {
+      if (db.team_requests.some((r) => r.post_id === data.post_id && r.student_no === data.student_no)) throw new StoreError('DUPLICATE');
+      db.team_requests.push({ status: 'waiting', report: '', decided_at: null, opened_at: null, ...data, id: randomUUID(), created_at: new Date().toISOString() });
+      save();
+    },
+    async updateTeamRequest(id, data) { Object.assign(db.team_requests.find((r) => r.id === id) ?? {}, data); save(); },
+    async removeTeamRequest(id) { db.team_requests = db.team_requests.filter((r) => r.id !== id); save(); },
   };
 }
 
@@ -118,7 +154,9 @@ function remoteStore(url, secret) {
     throw new Error(`contest-store ${method} 실패: ${res.status} ${body.code ?? ''}`);
   };
   const methods = ['list', 'get', 'insert', 'update', 'setStatus', 'remove', 'upsertExternal', 'addVisit',
-    'apply', 'applications', 'findApplication', 'cancel', 'saveFile', 'getFile', 'removeFile'];
+    'apply', 'applications', 'findApplication', 'cancel', 'saveFile', 'getFile', 'removeFile',
+    'teamPosts', 'getTeamPost', 'findTeamPost', 'insertTeamPost', 'updateTeamPost', 'removeTeamPost',
+    'teamRequests', 'findTeamRequest', 'insertTeamRequest', 'updateTeamRequest', 'removeTeamRequest', 'teamInterests', 'setTeamInterest'];
   return { name: 'supabase', ...Object.fromEntries(methods.map((m) => [m, call(m)])) };
 }
 

@@ -1,8 +1,10 @@
+import { teamCard } from './teams.js';
 import { api, el, day, dday, subject, awards, awardLine, hostName, daysLeft, poster } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
 let kind = '';
+let teams = []; // 지금 모집 중인 팀
 
 // 과목 칸 안에서는 과목 라벨이 겹치므로, 여러 과목이 섞이는 칸(mixed)에서만 붙입니다.
 function card(c, mixed) {
@@ -75,6 +77,11 @@ function schoolSection(cs) {
   return box;
 }
 
+function teamSection() {
+  return el('section', {}, el('div', { class: 'group-row' }, el('h2', { class: 'group school' }, '팀원 모집', el('small', {}, `${teams.length}개`)), el('a', { class: 'add', href: '/team' }, '내 팀 보기')),
+    el('ul', { class: 'cards' }, ...teams.map((t) => teamCard(t, data.contests.find((c) => c.id === t.contest_id)?.title))));
+}
+
 function render() {
   const word = $('search').value.trim().toLowerCase();
   const category = $('category').value;
@@ -85,6 +92,7 @@ function render() {
   const soon = shown.filter((c) => c.kind !== 'school' && !later.includes(c));
   const showSchool = school.length > 0 || (kind !== 'external' && !word && !category);
   $('list').replaceChildren(...(shown.length || showSchool ? [
+    ...(teams.length && !kind && !word && !category ? [teamSection()] : []),
     ...(showSchool ? [schoolSection(school)] : []),
     ...groups(soon).map(([name, cs]) => section(name, subject(name).className, '', sorted(cs))),
     ...(later.length ? [section('여유 있는 대회', 'later', `, ${LATER}일 이상 남음`, later, true)] : []),
@@ -128,8 +136,10 @@ function goBackToPlace() {
 }
 
 try {
-  data = await api('/contests');
+  const [contests, recruiting] = await Promise.all([api('/contests'), api('/teams').catch(() => ({ teams: [] }))]);
+  data = contests;
   data.contests = data.contests.filter(forHighSchool);
+  teams = recruiting.teams.filter((t) => t.state === '모집 중' && data.contests.some((c) => c.id === t.contest_id));
   const best = pick(data.contests);
   $('pick').replaceChildren(best ? pickCard(best) : el('p', {}, '접수 중인 대회 없음'));
   if (data.contests.length) $('go').textContent = `대회 ${data.contests.length}개 보러 가기`;

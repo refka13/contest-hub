@@ -109,3 +109,60 @@ alter table public.contest_applications add column if not exists answers jsonb n
 
 -- 담당자 비밀번호를 바꿔서 저장한 값입니다.
 alter table public.contests add column if not exists manage_hash text not null default '';
+
+-- 대회에 같이 나갈 팀원 모집 글과 신청입니다.
+create table if not exists public.team_posts (
+  id uuid primary key default gen_random_uuid(),
+  contest_id uuid not null references public.contests(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'published', 'hidden')),
+  closed boolean not null default false,
+  topic text not null,
+  notice text not null,
+  question text not null,
+  goal text not null,
+  grade int not null check (grade between 1 and 3),
+  grades int[] not null,
+  owner_role text not null,
+  owner_done text not null,
+  size int not null check (size between 1 and 5),
+  until date not null,
+  idea text not null,
+  team_notice text not null default '',
+  student_no text not null,
+  name text not null,
+  code text not null unique,
+  created_at timestamptz not null default now(),
+  unique (contest_id, student_no)
+);
+create table if not exists public.team_requests (
+  id uuid primary key default gen_random_uuid(),
+  post_id uuid not null references public.team_posts(id) on delete cascade,
+  status text not null default 'waiting' check (status in ('waiting', 'accepted', 'member', 'rejected', 'removed', 'left')),
+  student_no text not null,
+  name text not null,
+  grade int not null check (grade between 1 and 3),
+  role text not null,
+  goal text not null,
+  answer text not null,
+  promise text not null,
+  report text not null default '',
+  code text not null unique,
+  decided_at timestamptz,
+  opened_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (post_id, student_no)
+);
+-- 같은 브라우저는 모집 글마다 관심을 한 번만 셉니다.
+create table if not exists public.team_interests (
+  post_id uuid not null references public.team_posts(id) on delete cascade,
+  visitor text not null,
+  created_at timestamptz not null default now(),
+  primary key (post_id, visitor)
+);
+create or replace view public.team_interest_counts with (security_invoker = true) as
+select post_id, count(*)::int as n from public.team_interests group by post_id;
+alter table public.team_interests enable row level security;
+alter table public.team_posts enable row level security;
+alter table public.team_requests enable row level security;
+revoke all on public.team_posts, public.team_requests, public.team_interests, public.team_interest_counts from anon, authenticated;
+grant all on public.team_posts, public.team_requests, public.team_interests, public.team_interest_counts to service_role;

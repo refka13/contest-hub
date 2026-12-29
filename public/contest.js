@@ -1,3 +1,4 @@
+import { teamCard } from './teams.js';
 import { api, applyBlock, backLink, poster, el, day, dday, tag, visitor, subject, awardLine, hostName } from './common.js';
 
 const page = document.getElementById('page');
@@ -57,10 +58,21 @@ function render(c, today) {
   ].flat().filter(Boolean));
 }
 
+// 모집 글을 못 불러와도 대회 내용은 그대로 보입니다.
+async function showTeams() {
+  const { teams } = await api('/teams').catch(() => ({ teams: [] }));
+  const mine = teams.filter((t) => t.contest_id === id);
+  page.lastElementChild.before(el('section', { class: 'teams' },
+    el('div', { class: 'group-row' }, el('h2', {}, '같이 나갈 팀원'), el('a', { class: 'add', href: `/recruit?id=${id}` }, '팀원 모집하기')),
+    mine.length ? el('ul', { class: 'cards' }, ...mine.map((t) => teamCard(t))) : el('p', { class: 'muted' }, '아직 모집 글 없음. 주제가 있으면 먼저 모집하기'),
+    el('p', {}, el('a', { href: '/team' }, '팀 번호로 내 팀 보기'))));
+}
+
 try {
   await count('view');
   const { contest, today } = await api(`/contests/${encodeURIComponent(id)}`);
   render(contest, today);
+  if (contest.ends_on >= today && (contest.kind !== 'school' || contest.is_team)) showTeams();
 } catch (e) {
   page.replaceChildren(el('h1', {}, e.message), el('p', {}, el('a', { href: '/' }, '대회 목록 보기')));
 }

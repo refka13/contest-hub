@@ -1,5 +1,6 @@
 import { api, el, day, dday } from './common.js';
 import { applicantTable } from './applicants.js';
+import { REQUEST_STATUS, facts, teamFacts } from './teams.js';
 import { contestFields, contestValues } from './fields.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,9 +21,10 @@ function logout() {
   $('panel').hidden = true; $('login').hidden = false;
 }
 async function load() {
-  data = await call('/contests');
+  let teams;
+  [data, teams] = await Promise.all([call('/contests'), call('/teams')]);
   $('login').hidden = true; $('panel').hidden = false;
-  render();
+  render(); renderTeams(teams);
 }
 const setStatus = run(async (ids, status) => { await call('/status', { method: 'POST', body: { ids, status } }); await load(); });
 
@@ -71,6 +73,34 @@ const remove = run(async (c) => {
   await call(`/contests/${c.id}`, { method: 'DELETE' });
   await load();
 });
+
+// ===== 팀원 모집 =====
+function renderTeams(teams) {
+  const title = (t) => data.contests.find((c) => c.id === t.contest_id)?.title ?? '';
+  const change = (t, status) => run(async () => { await call(`/teams/${t.id}/status`, { method: 'POST', body: { status } }); $('applicants').close(); await load(); });
+  const drop = (t) => run(async () => {
+    if (!confirm(`"${t.topic}" 모집 글과 신청 ${t.requests.length}건 삭제? 복구 불가`)) return;
+    await call(`/teams/${t.id}`, { method: 'DELETE' }); await load();
+  });
+  const toggle = (t) => el('button', { type: 'button', onclick: change(t, t.status === 'published' ? 'hidden' : 'published') }, t.status === 'published' ? '숨기기' : '공개하기');
+  const twin = (t) => t.twin && `비슷한 글 있음: "${t.twin.topic}" ${t.twin.percent}%, ${t.twin.first ? '이 글이 나중에 씀' : '이 글이 먼저 씀'}`;
+  const open = (t) => {
+    $('applicants').replaceChildren(el('h2', {}, t.topic), el('p', { class: 'muted' }, title(t)), t.twin ? el('p', { class: 'notice' }, twin(t)) : '', teamFacts(t),
+      facts([['쓴 학생', `${t.name} (${t.student_no})`], ['모집 공지', t.notice], ['질문', t.question], ['진짜 아이디어', t.idea], ['팀 공지', t.team_notice]]),
+      el('h2', {}, `신청 ${t.requests.length}건`), ...t.requests.map((r) => facts([['학생', `${r.name} (${r.student_no})`], ['상태', REQUEST_STATUS[r.status]], ['맡을 일', r.role], ['목표', r.goal], ['답변', r.answer], ['해올 것', r.promise], ['해온 것', r.report]])),
+      el('div', { class: 'actions' }, toggle(t), el('button', { type: 'button', onclick: () => $('applicants').close() }, '닫기')));
+    $('applicants').showModal();
+  };
+  const order = { pending: 0, published: 1, hidden: 2 };
+  const rows = teams.sort((a, b) => order[a.status] - order[b.status]).map((t) => el('li', { class: 'admin-row' },
+    el('div', { class: 'what' }, el('span', { class: 'name' }, el('span', { class: `status ${t.status}` }, STATUS[t.status]), ' ', t.topic),
+      el('small', {}, `${title(t)}. ${t.name} (${t.student_no}), 신청 ${t.requests.length}건`), t.twin && el('small', { class: 'error' }, twin(t))),
+    el('div', { class: 'actions' }, el('button', { type: 'button', onclick: () => open(t) }, '내용 보기'), toggle(t),
+      el('button', { type: 'button', class: 'danger', onclick: drop(t) }, '삭제'))));
+  $('teams').replaceChildren(...(rows.length ? rows : [el('li', { class: 'empty' }, '모집 글 없음')]));
+  const waiting = teams.filter((t) => t.status === 'pending').length;
+  $('asked-teams').textContent = waiting ? `모집 글 ${waiting}개 확인 대기 중. 내용 확인 후 공개하기` : '';
+}
 
 function openEditor(c = {}) {
   const msg = el('p', { class: 'error', role: 'alert' });

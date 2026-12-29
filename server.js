@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { store } from './store.js';
 import { fetchExternal, todayKST } from './importer.js';
+import { teamRoutes } from './teams.js';
 
 const { PORT = 3100, ADMIN_PASSWORD = '', AUTO_IMPORT, AUTO_PUBLISH } = process.env;
 const app = express();
@@ -354,6 +355,7 @@ admin.post('/import', h(async (req, res) => {
     throw new Bad('교외대회 가져오기 실패. 잠시 후 다시 시도', 502);
   }
 }));
+teamRoutes({ app, admin, store, h, Bad, text, date, published, todayKST, writeLimit, codeLimit, UUID });
 app.use('/api/admin', admin);
 app.use('/api', (req, res, next) => next(new Bad('없는 주소', 404)));
 
