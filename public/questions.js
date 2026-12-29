@@ -1,7 +1,7 @@
 import { el } from './common.js';
 
 // 신청서 질문입니다. 만드는 칸(추가하기, 관리자)과 답하는 칸(신청서)이 함께 씁니다.
-const TYPES = [['short', '단답'], ['long', '장문'], ['choice', '하나 고르기'], ['multi', '여러 개 고르기'], ['notice', '공지사항 (글만 표시)']];
+const TYPES = [['short', '단답'], ['long', '장문'], ['choice', '하나 고르기'], ['multi', '여러 개 고르기'], ['notice', '공지사항']];
 const MAX = 20;
 const button = (label, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, label);
 const newId = () => [...crypto.getRandomValues(new Uint8Array(5))].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -41,8 +41,8 @@ function questionCard(q, onchange, parts) {
   };
   // 어느 부문에 물을지 고르는 칸입니다. 부문 이름 대신 부문 칸(row)을 기억해서 이름을 바꿔도 이어집니다.
   let part = parts().find((row) => q.part && row.firstChild.value === q.part) ?? null;
-  const who = el('select', { 'aria-label': '질문할 부문' });
-  const whoLabel = el('label', { class: 'who' }, '질문할 부문', who);
+  const who = el('select', { 'aria-label': '보여줄 부문' });
+  const whoLabel = el('label', { class: 'who' }, '보여줄 부문', who);
   who.addEventListener('change', () => { part = parts()[who.value] ?? null; });
   const must = el('label', { class: 'check' }, required, '필수 답변');
   const foot = el('div', { class: 'question-foot' }, must,
@@ -103,8 +103,8 @@ export function questionEditor(all = []) {
   const box = el('fieldset', { class: 'question-editor' }, el('legend', {}, '신청서 질문'),
     el('div', { class: 'options' }, el('strong', {}, '부문 나누기'),
       el('p', { class: 'muted' }, '한 대회가 여러 부문이면 추가. 신청할 때 부문을 고르면 그 부문 질문 표시'), partList, addPart),
-    el('strong', {}, '질문'),
-    el('p', { class: 'muted' }, `학번과 이름은 자동 포함. 더 물어볼 내용만 추가 (${MAX}개까지)`), list, add);
+    el('strong', {}, '질문과 공지사항'),
+    el('p', { class: 'muted' }, `학번과 이름은 자동 포함. 더 물어볼 내용만 추가 (${MAX}개까지). 공지사항은 글만 표시`), list, add);
   box.read = () => [
     ...(parts().length ? [{ id: partId, type: 'part', label: '부문', required: true, options: parts().map((row) => row.firstChild.value) }] : []),
     ...cards().map((card) => card.read())];

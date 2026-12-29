@@ -71,7 +71,7 @@ function questionList(v) {
       if (new Set(options).size !== options.length) throw new Bad(kind === '부문' ? '부문 이름 중복' : `'${label}' 선택지 중복`);
     }
     if (q.type === 'part') { parts = options; return { id, type: 'part', label: '부문', required: true, options }; }
-    const part = text(q.part, '질문할 부문', 100);
+    const part = text(q.part, '보여줄 부문', 100);
     if (part && !parts.includes(part)) throw new Bad(`'${label.slice(0, 30)}' 질문의 부문 확인 필요`);
     return { id, type: q.type, label, required: !notice && q.required === true, options, part };
   });
