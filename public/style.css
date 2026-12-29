@@ -135,6 +135,12 @@ html { scroll-behavior: smooth; }
 .manage > button { justify-self: start; }
 
 /* 구글 로그인 */
+.welcome { position: relative; }
+.login-corner { position: absolute; top: 1rem; right: 1.25rem; z-index: 1; display: flex; gap: .5rem; }
+.login-corner a, .login-corner button { padding: .5rem 1rem; border: 0; border-radius: 99px; background: var(--board); color: #fff; font: inherit; font-weight: 500; font-size: .95rem; text-decoration: none; cursor: pointer; }
+.login-corner a:hover, .login-corner button:hover { background: #03362b; }
+#login-box { width: min(26rem, calc(100vw - 2rem)); }
+#login-box .login-box { padding: 0; border: 0; margin: 1rem 0; }
 #account { margin-bottom: 1.5rem; }
 .login-box { padding: 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
 .login-box > p { margin: 0 0 .7rem; }

@@ -13,7 +13,7 @@ const csp = (style = '', more = '') => `default-src 'self'; style-src 'self' htt
 // 구글 로그인 버튼은 구글 주소와 버튼 모양(인라인 스타일)이 필요해서, 버튼이 있는 페이지에서만 허락합니다.
 const GSI = 'https://accounts.google.com/gsi/';
 const GOOGLE_CSP = csp(` 'unsafe-inline' ${GSI}style`, `; script-src 'self' ${GSI}client; frame-src ${GSI}; connect-src 'self' ${GSI}`);
-const GOOGLE_PAGE = /^\/(team|recruit|join)(\.html)?\/?$/i;
+const GOOGLE_PAGE = /^\/((index|team|recruit|join)(\.html)?\/?)?$/i;
 const app = express();
 app.set('trust proxy', process.env.RENDER ? 1 : false);
 app.disable('x-powered-by');

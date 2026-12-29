@@ -1,8 +1,29 @@
 import { teamCard } from './teams.js';
+import { loginBox, me } from './account.js';
 import { api, el, day, dday, subject, awards, awardLine, hostName, daysLeft, poster } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
+// 오른쪽 위 로그인. 로그인하면 내 팀과 로그아웃으로 바뀝니다.
+async function showLogin() {
+  const { client_id, signed_in } = await me();
+  if (!client_id) return;
+  const button = (label, onclick) => el('button', { type: 'button', onclick }, label);
+  const box = $('login-box');
+  if (signed_in) {
+    $('login').replaceChildren(el('a', { href: '/team' }, '내 팀'), button('로그아웃', async () => {
+      try { await api('/logout', { method: 'POST' }); await showLogin(); } catch (e) { alert(e.message); }
+    }));
+    return;
+  }
+  $('login').replaceChildren(button('로그인', () => {
+    box.showModal(); // 창이 열린 뒤에 만들어야 구글 버튼 크기가 맞습니다.
+    box.replaceChildren(el('h2', {}, '로그인'), loginBox(client_id, '로그인하면 팀 번호를 안 적어 둬도 내 팀 보기 가능', async () => { box.close(); await showLogin(); }),
+      el('div', { class: 'actions' }, button('닫기', () => box.close())));
+  }));
+}
+showLogin();
+
 let kind = '';
 let teams = []; // 지금 모집 중인 팀
 
