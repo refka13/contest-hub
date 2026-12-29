@@ -42,8 +42,15 @@ export function shortTarget(c) {
 }
 // 상을 큰 상(대통령상, 국무총리상, 장관상)과 나머지로 나눕니다. 교외대회의 상품(기프티콘, 숙박권 등)은 뺍니다.
 const GOODS = /^상품$|상품권|기프티콘|숙박권|이용권/;
+// 괄호 설명은 빼고, 문장으로 길게 적힌 상은 금액만 남깁니다. 금액도 없으면 원문에서 보게 합니다.
+function shortAward(text) {
+  const s = text.replace(/\s*\([^()]*\)/g, '').trim();
+  if (!/니다/.test(s) && s.length <= 120) return s;
+  const money = s.match(/\$[\d,]*\d|[\d,.]*\d\s*(?:억|천만|백만|만)\s*원/g);
+  return money ? `상금 ${[...new Set(money)].join(', ')}` : '';
+}
 export function awards(c) {
-  const text = c.kind === 'school' ? c.award : c.award.replace(/상품\([^)]*\)/g, '');
+  const text = c.kind === 'school' ? c.award : shortAward(c.award.replace(/상품\([^)]*\)/g, ''));
   const parts = text.split(', ').map((p) => p.trim()).filter((p) => p && (c.kind === 'school' || !GOODS.test(p)));
   const big = (p) => /대통령상|총리상|장관상/.test(p) && p.length <= 30;
   return { top: parts.filter(big), rest: parts.filter((p) => !big(p)) };
