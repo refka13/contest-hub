@@ -1,9 +1,10 @@
-import { api, el, day, dday, tag, shortTarget, subject, awards, awardLine, hostName, daysLeft } from './common.js';
+import { api, el, day, dday, tag, subject, awards, awardLine, hostName, daysLeft } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
 let kind = '';
 
+// 교외대회는 고등학생이 나갈 수 있는 것만 보여 주므로 대상을 적지 않습니다. 교내대회는 학년이 다를 수 있어 적습니다.
 // 과목 칸 안에서는 과목 라벨이 겹치므로, 여러 과목이 섞이는 칸(mixed)에서만 붙입니다.
 function card(c, mixed) {
   const label = dday(c, data.today);
@@ -15,7 +16,7 @@ function card(c, mixed) {
     el('span', { class: 'name' }, c.title),
     c.host && el('small', { class: 'host' }, hostName(c)),
     el('span', { class: 'facts' },
-      el('span', { class: 'fact' }, el('b', {}, '대상'), shortTarget(c) || '대회 페이지에서 확인'),
+      school && c.target && el('span', { class: 'fact' }, el('b', {}, '대상'), c.target),
       el('span', { class: 'fact' }, el('b', {}, '상'), el('span', { class: 'clip' }, awardLine(c)))),
     el('small', { class: 'seen' }, `${c.viewers}명 조회`)));
 }
@@ -59,7 +60,7 @@ function pickCard(c) {
       el('strong', { class: 'pick-title' }, c.title),
       c.host && el('span', { class: 'pick-host' }, hostName(c)),
       el('span', { class: 'pick-facts' },
-        el('span', {}, el('b', {}, '대상'), shortTarget(c) || '대회 페이지에서 확인'),
+        c.kind === 'school' && c.target && el('span', {}, el('b', {}, '대상'), c.target),
         el('span', {}, el('b', {}, '마감'), `${day(c.ends_on)} `, el('em', {}, dday(c, data.today)))),
       el('span', { class: 'pick-go' }, '대회 자세히 보기')),
     el('span', { class: 'pick-award' }, el('strong', {}, main), more.length > 0 && el('span', {}, more.join(', '))));

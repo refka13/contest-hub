@@ -121,6 +121,8 @@ html { scroll-behavior: smooth; }
 .cards .host { margin: .25rem 0 .9rem; }
 .cards .facts { margin-top: auto; padding-top: .7rem; border-top: 1px solid var(--line); }
 .cards .fact { font-size: .92rem; }
+.cards .fact:only-child { grid-template-columns: 1.6rem 1fr; }
+.cards .fact:only-child b { width: auto; text-align: left; }
 .cards .seen { font-size: .78rem; margin-top: .6rem; }
 
 .subject { --c: #33473f; }
