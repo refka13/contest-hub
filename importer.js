@@ -7,7 +7,8 @@ const BASE = 'https://www.contestkorea.com/sub/';
 // 미술, 음악, 영상, 오디션, 스포츠, 이름 짓기 공모는 일부러 뺐습니다.
 const CATEGORIES = { '030110001': '문학·문예', '030310001': '학문·과학·IT', '031410001': '아이디어·건축·창업' };
 const PAGES = 3;
-const STUDENT = /누구나|중학생|고등학생|청소년/;
+// 고등학생이 나갈 수 있는 대회만 가져옵니다.
+const STUDENT = /누구나|고등학생|청소년/;
 const DAY = 86_400_000;
 
 export const todayKST = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);

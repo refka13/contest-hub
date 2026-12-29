@@ -1,4 +1,4 @@
-import { api, el, day, dday, tag, shortTarget, subject, awards, awardLine, hostName } from './common.js';
+import { api, el, day, dday, tag, shortTarget, subject, awards, awardLine, hostName, daysLeft } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
@@ -56,15 +56,23 @@ function pickCard(c) {
     el('span', { class: 'pick-award' }, el('strong', {}, main), more.length > 0 && el('span', {}, more.join(', '))));
 }
 
+const LATER = 50; // 마감이 이만큼 이상 남은 대회는 맨 아래에 따로 모읍니다.
+const forHighSchool = (c) => c.kind === 'school' || /누구나|고등학생|청소년/.test(c.target);
+const section = (name, cls, note, cs) => el('section', {},
+  el('h2', { class: `group ${cls}` }, name, el('small', {}, `${cs.length}개${note}`)), el('ul', { class: 'rows' }, ...cs.map(row)));
+
 function render() {
   const word = $('search').value.trim().toLowerCase();
   const category = $('category').value;
   const shown = data.contests.filter((c) => (!kind || c.kind === kind) && (!category || c.category === category)
     && (!word || `${c.title} ${c.host}`.toLowerCase().includes(word)));
   $('count').textContent = shown.length ? `대회 ${shown.length}개, 과목마다 마감이 가까운 순서` : '';
-  $('list').replaceChildren(...(shown.length ? groups(shown).map(([name, cs]) => el('section', {},
-    el('h2', { class: `group ${subject(name).className}` }, name, el('small', {}, `${cs.length}개`)), el('ul', { class: 'rows' }, ...cs.map(row))))
-    : [el('p', { class: 'empty' }, data.contests.length ? '조건에 맞는 대회가 없어요. 과목이나 검색어를 바꿔 보세요.' : '아직 올라온 대회가 없어요.')]));
+  const later = shown.filter((c) => daysLeft(c.ends_on, data.today) >= LATER);
+  const soon = shown.filter((c) => !later.includes(c));
+  $('list').replaceChildren(...(shown.length ? [
+    ...groups(soon).map(([name, cs]) => section(name, subject(name).className, '', cs)),
+    ...(later.length ? [section('아직 여유 있는 대회', 'later', `, ${LATER}일 이상 남았어요`, later)] : []),
+  ] : [el('p', { class: 'empty' }, data.contests.length ? '조건에 맞는 대회가 없어요. 과목이나 검색어를 바꿔 보세요.' : '아직 올라온 대회가 없어요.')]));
 }
 
 $('kinds').addEventListener('click', (e) => {
@@ -79,6 +87,7 @@ $('search').addEventListener('input', render);
 
 try {
   data = await api('/contests');
+  data.contests = data.contests.filter(forHighSchool);
   const best = pick(data.contests);
   $('pick').replaceChildren(best ? pickCard(best) : el('p', {}, '지금 접수 중인 대회가 없어요.'));
   $('category').append(...[...new Set(data.contests.map((c) => c.category).filter(Boolean))].sort().map((c) => el('option', { value: c }, c)));

@@ -71,6 +71,7 @@ span.subject { font-size: .8rem; font-weight: 700; padding: .1rem .55rem; border
 .labels { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .25rem; }
 .name { display: block; }
 .admin-row .name { display: inline; }
+.group.later { margin-top: 3.5rem; padding-top: 2rem; border-top: 2px dashed #b9c8c0; }
 .group small { color: var(--soft); font-size: .95rem; font-weight: 400; margin-left: .5rem; }
 .fact { display: grid; grid-template-columns: 2.75rem 1fr; margin-top: .15rem; font-size: .95rem; }
 .fact b { width: 1.85em; text-align: center; color: var(--soft); font-weight: 500; }
