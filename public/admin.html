@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/admin.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">대회 게시판</a><nav><a href="/my">내 신청 확인</a></nav></header>
+<main>
+<form id="login" class="form narrow">
+  <h1>관리자</h1>
+  <label>비밀번호<input name="password" type="password" required autocomplete="current-password"></label>
+  <button class="primary">들어가기</button>
+</form>
+<div id="panel" hidden>
+  <div class="bar"><h1>대회 관리</h1><button type="button" id="logout">나가기</button></div>
+  <section>
+    <div class="bar"><h2>교내대회</h2><button type="button" id="add" class="primary">교내대회 올리기</button></div>
+    <ul id="school" class="rows"></ul>
+  </section>
+  <section>
+    <div class="bar"><h2>교외대회</h2><button type="button" id="import">콘테스트코리아에서 가져오기</button></div>
+    <div class="bar"><p id="pending" class="muted"></p><button type="button" id="publish-all" hidden>모두 공개하기</button></div>
+    <ul id="external" class="rows"></ul>
+  </section>
+</div>
+<dialog id="editor"><form id="edit" class="form"></form></dialog>
+<dialog id="applicants"></dialog>
+</main>
+<footer>학교 프로젝트로 학생이 만든 사이트입니다. 교외대회 정보 출처: <a href="https://www.contestkorea.com" target="_blank" rel="noopener">콘테스트코리아</a>. 정확한 내용은 원문에서 확인하세요.</footer>
+</body>
+</html>

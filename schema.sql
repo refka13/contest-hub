@@ -1,0 +1,77 @@
+-- Supabase SQL Editor에서 한 번 실행하세요.
+create table if not exists public.contests (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('school', 'external')),
+  status text not null default 'pending' check (status in ('pending', 'published', 'hidden')),
+  title text not null,
+  category text not null default '',
+  host text not null default '',
+  target text not null default '',
+  starts_on date,
+  ends_on date not null,
+  event_info text not null default '',
+  award text not null default '',
+  summary text not null default '',
+  submit_items text not null default '',
+  criteria text not null default '',
+  contact text not null default '',
+  form_url text not null default '',
+  capacity int check (capacity > 0),
+  is_team boolean not null default false,
+  source_id text unique,
+  source_url text not null default '',
+  fetched_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.contest_applications (
+  id uuid primary key default gen_random_uuid(),
+  contest_id uuid not null references public.contests(id) on delete cascade,
+  student_no text not null,
+  name text not null,
+  members text not null default '',
+  message text not null default '',
+  code text not null unique,
+  created_at timestamptz not null default now(),
+  unique (contest_id, student_no)
+);
+
+-- 같은 브라우저는 대회마다 한 번만 셉니다.
+create table if not exists public.contest_visits (
+  contest_id uuid not null references public.contests(id) on delete cascade,
+  visitor text not null,
+  action text not null check (action in ('view', 'link')),
+  created_at timestamptz not null default now(),
+  primary key (contest_id, visitor, action)
+);
+
+create or replace view public.contest_counts with (security_invoker = true) as
+select c.id as contest_id,
+  (select count(*) from public.contest_visits v where v.contest_id = c.id and v.action = 'view') as viewers,
+  (select count(*) from public.contest_visits v where v.contest_id = c.id and v.action = 'link') as linkers,
+  (select count(*) from public.contest_applications a where a.contest_id = c.id) as applicants
+from public.contests c;
+
+-- 동시에 신청해도 정원을 넘지 않게 막습니다.
+create or replace function public.check_contest_capacity() returns trigger
+language plpgsql set search_path = '' as $$
+declare cap int;
+begin
+  select capacity into cap from public.contests where id = new.contest_id for update;
+  if cap is not null and
+     (select count(*) from public.contest_applications where contest_id = new.contest_id) >= cap then
+    raise exception 'CONTEST_FULL';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists contest_capacity on public.contest_applications;
+create trigger contest_capacity before insert on public.contest_applications
+for each row execute function public.check_contest_capacity();
+
+-- 정책을 만들지 않아서 서버(서비스 롤)만 읽고 쓸 수 있습니다.
+alter table public.contests enable row level security;
+alter table public.contest_applications enable row level security;
+alter table public.contest_visits enable row level security;
+revoke all on public.contests, public.contest_applications, public.contest_visits, public.contest_counts from anon, authenticated;
+grant all on public.contests, public.contest_applications, public.contest_visits, public.contest_counts to service_role;

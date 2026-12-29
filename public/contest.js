@@ -1,0 +1,81 @@
+import { api, el, day, dday, tag, visitor } from './common.js';
+
+const page = document.getElementById('page');
+const id = new URLSearchParams(location.search).get('id') ?? '';
+const count = (action) => {
+  const v = visitor();
+  return v ? api(`/contests/${id}/visit`, { method: 'POST', body: { visitor: v, action } }).catch(() => {}) : null;
+};
+const lines = (label, value) => value && [el('h2', {}, label), el('p', { class: 'pre' }, value)];
+
+function applyForm(c) {
+  const msg = el('p', { class: 'error', role: 'alert' });
+  const button = el('button', { class: 'primary' }, '신청하기');
+  const form = el('form', { class: 'form', id: 'apply' },
+    el('h2', {}, '신청하기'),
+    el('label', {}, '학번', el('input', { name: 'student_no', required: true, inputmode: 'numeric', pattern: '[0-9]{4,10}', title: '숫자 4~10자리', placeholder: '20315', autocomplete: 'off' })),
+    el('label', {}, c.is_team ? '대표 이름' : '이름', el('input', { name: 'name', required: true, maxlength: 20, autocomplete: 'name' })),
+    c.is_team && el('label', {}, '팀원 학번과 이름', el('textarea', { name: 'members', required: true, maxlength: 200, rows: 2, placeholder: '20316 김하나, 20317 이두리' })),
+    el('label', {}, '하고 싶은 말 (선택)', el('textarea', { name: 'message', maxlength: 500, rows: 3 })),
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }),
+      '대회 운영을 위해 학번과 이름을 담당 선생님과 관리자가 보는 것에 동의해요. 동의하지 않으면 사이트에서 신청할 수 없어요.'),
+    msg, button);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    button.disabled = true; msg.textContent = '';
+    try {
+      const { code } = await api(`/contests/${id}/apply`, { method: 'POST', body: { ...Object.fromEntries(f), agree: f.has('agree') } });
+      const done = el('section', { class: 'done', tabindex: -1 },
+        el('h2', {}, '신청했어요'),
+        el('p', {}, '신청 번호를 꼭 적어 두세요. 확인하거나 취소할 때 필요하고, 다시 볼 수 없어요.'),
+        el('p', { class: 'code' }, code),
+        c.submit_items && el('p', {}, `제출할 것: ${c.submit_items}`));
+      form.replaceWith(done); done.focus();
+    } catch (err) { msg.textContent = err.message; button.disabled = false; }
+  });
+  return form;
+}
+
+function render(c, today) {
+  document.title = `${c.title} | 대회 게시판`;
+  const school = c.kind === 'school';
+  const before = c.starts_on && c.starts_on > today;
+  const over = c.ends_on < today;
+  const full = c.capacity && c.applicants >= c.capacity;
+  const unit = c.is_team ? '팀' : '명';
+  const facts = [
+    ['대상', c.target],
+    ['참가 방식', school && (c.is_team ? '팀으로 참가' : '혼자 참가')],
+    ['접수 기간', `${c.starts_on ? `${day(c.starts_on)}부터 ` : ''}${day(c.ends_on)}까지`],
+    ['대회 날짜', c.event_info],
+    ['제출할 것', c.submit_items],
+    ['신청 현황', school && `${c.applicants}${unit} 신청${c.capacity ? `, 정원 ${c.capacity}${unit}` : ''}`],
+    ['문의', c.contact],
+  ].filter(([, v]) => v);
+
+  page.replaceChildren(...[
+    el('p', { class: 'meta' }, tag(c), el('strong', {}, dday(c, today)), el('span', {}, c.category)),
+    el('h1', {}, c.title),
+    el('p', { class: 'muted' }, c.host),
+    c.award && el('section', { class: 'certificate' }, el('h2', {}, '상'), el('p', { class: 'pre' }, c.award)),
+    el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
+    lines('대회 소개', c.summary), lines('심사 기준', c.criteria),
+    c.form_url && el('p', {}, el('a', { class: 'button', href: c.form_url, target: '_blank', rel: 'noopener' }, '양식 받기')),
+    !school && el('section', {},
+      el('p', {}, '상, 양식, 신청 방법은 원문 페이지에 있어요.'),
+      el('a', { class: 'button primary', href: c.source_url, target: '_blank', rel: 'noopener', onclick: () => count('link') }, '콘테스트코리아에서 보고 신청하기')),
+    school && (over ? el('p', { class: 'notice' }, '신청이 마감됐어요.')
+      : before ? el('p', { class: 'notice' }, `${day(c.starts_on)}부터 신청할 수 있어요.`)
+      : full ? el('p', { class: 'notice' }, '정원이 다 찼어요.') : applyForm(c)),
+    el('p', { class: 'muted' }, `${c.viewers}명이 봤어요`),
+  ].flat().filter(Boolean));
+}
+
+try {
+  await count('view');
+  const { contest, today } = await api(`/contests/${encodeURIComponent(id)}`);
+  render(contest, today);
+} catch (e) {
+  page.replaceChildren(el('h1', {}, e.message), el('p', {}, el('a', { href: '/' }, '대회 목록 보기')));
+}
