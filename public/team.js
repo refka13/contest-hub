@@ -37,15 +37,12 @@ function ownerView(d) {
   const t = d.team;
   const notice = el('textarea', { rows: 5, maxlength: 1000, 'aria-label': '팀 공지', placeholder: '오픈채팅 링크, 각자 할 것과 날짜' });
   notice.value = d.team_notice;
-  const email = el('input', { type: 'email', maxlength: 100, autocomplete: 'email', 'aria-label': '알림 받을 메일 주소' });
-  email.value = d.email;
   const live = !['관리자 확인 중', '숨김'].includes(t.state);
   return [
     el('p', { class: 'notice' }, `상태: ${t.state}`), teamFacts(t),
     live && el('section', { class: 'form' }, el('h2', {}, `신청 ${d.requests.length}건`),
       d.requests.length ? el('ul', { class: 'questions' }, ...d.requests.map((r, i) => request(r, i, t.joined >= t.size, !d.team_notice))) : el('p', { class: 'muted' }, '아직 신청 없음')),
     live && el('section', { class: 'form' }, el('h2', {}, '팀 공지'), el('p', { class: 'muted' }, '받은 팀원에게만 보임. 알림은 안 감'), notice, button('팀 공지 저장', () => send('notice', { team_notice: notice.value }), 'primary')),
-    live && el('section', { class: 'form' }, el('h2', {}, '신청 알림'), el('p', { class: 'muted' }, '신청이 오면 메일로 알림. 지우고 저장하면 알림 끔'), email, button('메일 주소 저장', () => send('email', { email: email.value }))),
     secret('진짜 아이디어', d.idea, `${time(d.written_at)}에 씀. 아이디어 열기를 누른 팀원에게만 보임`),
     live && el('div', { class: 'actions' }, button(d.closed ? '다시 모집하기' : '모집 그만하기', () => send('close', { closed: !d.closed }))),
   ];

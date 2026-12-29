@@ -7,9 +7,8 @@ import { store } from './store.js';
 import { fetchExternal, todayKST } from './importer.js';
 import { teamRoutes } from './teams.js';
 import { accountRoutes } from './account.js';
-import { mailRoutes } from './mail.js';
 
-const { PORT = 3100, ADMIN_PASSWORD = '', AUTO_IMPORT, AUTO_PUBLISH, GOOGLE_CLIENT_ID = '', MAIL_SCRIPT_URL = '', STORE_SECRET } = process.env;
+const { PORT = 3100, ADMIN_PASSWORD = '', AUTO_IMPORT, AUTO_PUBLISH, GOOGLE_CLIENT_ID = '', STORE_SECRET } = process.env;
 const csp = (style = '', more = '') => `default-src 'self'; style-src 'self' https://fonts.googleapis.com${style}; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'${more}`;
 // 구글 로그인 버튼은 구글 주소와 버튼 모양(인라인 스타일)이 필요해서, 버튼이 있는 페이지에서만 허락합니다.
 const GSI = 'https://accounts.google.com/gsi/';
@@ -363,8 +362,7 @@ admin.post('/import', h(async (req, res) => {
   }
 }));
 const account = accountRoutes({ app, store, h, Bad, codeLimit, clientId: GOOGLE_CLIENT_ID, secret: STORE_SECRET, secure: Boolean(process.env.RENDER) });
-const tell = mailRoutes({ app, h, Bad, scriptUrl: MAIL_SCRIPT_URL, day: todayKST });
-teamRoutes({ account, tell, app, admin, store, h, Bad, text, date, published, todayKST, writeLimit, codeLimit, UUID });
+teamRoutes({ account, app, admin, store, h, Bad, text, date, published, todayKST, writeLimit, codeLimit, UUID });
 app.use('/api/admin', admin);
 app.use('/api', (req, res, next) => next(new Bad('없는 주소', 404)));
 

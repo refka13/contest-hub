@@ -2,7 +2,6 @@
 // 큰 주제와 모집 공지는 모두에게, 팀 공지는 받은 팀원에게, 진짜 아이디어는 모집한 사람이 열어 준 팀원에게만 보냅니다.
 // 신청 상태: waiting(확인 전) > accepted(팀원) > member(아이디어까지 열린 팀원)
 import { randomInt } from 'node:crypto';
-import { EMAIL } from './mail.js';
 
 const CODE = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode = () => Array.from({ length: 10 }, () => CODE[randomInt(CODE.length)]).join('');
@@ -19,7 +18,7 @@ export function similar(a, b) {
   return Math.round((200 * same) / (x.length + y.length));
 }
 
-export function teamRoutes({ account, tell, app, admin, store, h, Bad, text, date, published, todayKST, writeLimit, codeLimit, UUID }) {
+export function teamRoutes({ account, app, admin, store, h, Bad, text, date, published, todayKST, writeLimit, codeLimit, UUID }) {
   const long = (v, label, min, max) => {
     const s = text(v, label, max, true);
     if (s.replace(/\s/g, '').length < min) throw new Bad(`'${label}' ${min}자 이상 필요`);
@@ -27,7 +26,6 @@ export function teamRoutes({ account, tell, app, admin, store, h, Bad, text, dat
   };
   const grade = (v) => { if (![1, 2, 3].includes(v)) throw new Bad('학년 선택 필요'); return v; };
   const studentNo = (v) => { const s = text(v, '학번', 10, true); if (!/^\d{4,10}$/.test(s)) throw new Bad('학번은 숫자만 가능 (예: 20315)'); return s; };
-  const email = (v) => { const s = text(v, '메일 주소', 100); if (s && !EMAIL.test(s)) throw new Bad('메일 주소 확인 필요'); return s; };
   const accepted = (requests) => requests.filter((r) => ['accepted', 'member'].includes(r.status));
   // 모집 글을 본 브라우저 수. 저장하는 표 이름은 team_interests입니다.
   const views = async (id) => (await store.teamInterests([id]))[0]?.n ?? 0;
@@ -38,7 +36,7 @@ export function teamRoutes({ account, tell, app, admin, store, h, Bad, text, dat
   };
   const state = (p, requests) => (p.status === 'pending' ? '관리자 확인 중' : p.status === 'hidden' ? '숨김'
     : accepted(requests).length >= p.size ? '모집 완료' : p.closed || p.until < todayKST() ? '모집 마감' : '모집 중');
-  // 여기 적은 것만 밖으로 나갑니다. 아이디어, 팀 공지, 이름, 학번, 메일 주소는 넣지 않습니다.
+  // 여기 적은 것만 밖으로 나갑니다. 아이디어, 팀 공지, 이름, 학번은 넣지 않습니다.
   const open = (p, requests, viewers) => ({
     id: p.id, contest_id: p.contest_id, topic: p.topic, notice: p.notice, quest: p.quest, grade: p.grade, grades: p.grades,
     owner_done: p.owner_done, viewers,
@@ -90,7 +88,6 @@ export function teamRoutes({ account, tell, app, admin, store, h, Bad, text, dat
       quest: long(b.quest, '입장 퀘스트', 5, 300),
       owner_done: text(b.owner_done, '미리 해둔 것', 200),
       idea: long(b.idea, '진짜 아이디어', 20, 2000), team_notice: text(b.team_notice, '팀 공지', 1000),
-      email: email(b.email),
     };
     const mine = await store.teamPosts({ contest_id: c.id });
     if (mine.some((p) => p.student_no === post.student_no)) throw new Bad('이 대회에 이미 모집 글을 쓴 학번', 409);
@@ -117,7 +114,6 @@ export function teamRoutes({ account, tell, app, admin, store, h, Bad, text, dat
       if (e.code === 'DUPLICATE') throw new Bad('이미 신청한 학번', 409);
       throw e;
     }
-    tell(p);
     res.status(201).json({ code: request.code, saved: await account.keep(req, request.code) });
   }));
 
@@ -144,7 +140,7 @@ export function teamRoutes({ account, tell, app, admin, store, h, Bad, text, dat
     const requests = await store.teamRequests([post.id]);
     const base = { team: open(post, requests, await views(post.id)), contest: { id: post.contest_id, title: (await store.get(post.contest_id)).title } };
     if (!request) {
-      return { ...base, me: 'owner', idea: post.idea, team_notice: post.team_notice, email: post.email ?? '', closed: post.closed, written_at: post.created_at,
+      return { ...base, me: 'owner', idea: post.idea, team_notice: post.team_notice, closed: post.closed, written_at: post.created_at,
         // 친한 사람만 골라 받지 않도록, 받기 전에는 이름과 학번을 보내지 않습니다.
         requests: requests.filter((r) => r.status !== 'rejected').map((r) => ({
           id: r.id, status: r.status, grade: r.grade, answer: r.answer, comment: r.comment ?? '',
@@ -178,11 +174,6 @@ export function teamRoutes({ account, tell, app, admin, store, h, Bad, text, dat
   app.post('/api/team/notice', codeLimit, h(async (req, res) => {
     const post = await owner(req);
     await store.updateTeamPost(post.id, { team_notice: text(req.body.team_notice, '팀 공지', 1000) });
-    res.json(await view(req));
-  }));
-  app.post('/api/team/email', codeLimit, h(async (req, res) => {
-    const post = await owner(req);
-    await store.updateTeamPost(post.id, { email: email(req.body.email) });
     res.json(await view(req));
   }));
   app.post('/api/team/close', codeLimit, h(async (req, res) => {
@@ -225,7 +216,7 @@ export function teamRoutes({ account, tell, app, admin, store, h, Bad, text, dat
   admin.get('/teams', h(async (req, res) => {
     const posts = await store.teamPosts({});
     const texts = posts.map((p) => `${p.topic} ${p.idea}`);
-    res.json((await group(posts)).map(([{ code, email: _, ...p }, requests], i) => {
+    res.json((await group(posts)).map(([{ code, ...p }, requests], i) => {
       // 같은 대회의 글 중 가장 비슷한 것을 알려 줍니다. 먼저 쓴 글이 어느 쪽인지도 같이 보냅니다.
       const twin = posts.map((o, j) => ({ o, n: i !== j && o.contest_id === p.contest_id ? similar(texts[i], texts[j]) : 0 })).sort((a, b) => b.n - a.n)[0];
       return { ...p, state: state(p, requests), joined: accepted(requests).length, requests: requests.map(({ code: _, ...r }) => r),

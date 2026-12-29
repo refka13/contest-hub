@@ -157,7 +157,6 @@ create table if not exists public.team_interests (
 create or replace view public.team_interest_counts with (security_invoker = true) as
 select post_id, count(*)::int as n from public.team_interests group by post_id;
 alter table public.team_interests enable row level security;
-alter table public.team_posts add column if not exists email text not null default '';
 alter table public.team_posts enable row level security;
 alter table public.team_requests enable row level security;
 revoke all on public.team_posts, public.team_requests, public.team_interests, public.team_interest_counts from anon, authenticated;
