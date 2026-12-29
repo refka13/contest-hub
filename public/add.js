@@ -1,7 +1,8 @@
-import { api, el } from './common.js';
+import { api, backLink, el } from './common.js';
 import { contestFields, contestValues } from './fields.js';
 
 const form = document.getElementById('add');
+document.querySelector('main').prepend(backLink());
 const msg = el('p', { class: 'error', role: 'alert' });
 const button = el('button', { class: 'primary' }, '추가하기');
 form.append(...contestFields(), msg, button);

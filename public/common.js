@@ -75,3 +75,10 @@ export function visitor() {
     return id;
   } catch { return null; }
 }
+
+// 목록에서 왔으면 보던 자리로, 링크로 바로 들어왔으면 목록 첫 화면으로 갑니다.
+export function backLink() {
+  return el('a', { class: 'back', href: '/', onclick: (e) => {
+    if (history.length > 1 && document.referrer.startsWith(`${location.origin}/`)) { e.preventDefault(); history.back(); }
+  } }, '← 뒤로가기');
+}

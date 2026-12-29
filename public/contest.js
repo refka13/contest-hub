@@ -1,4 +1,4 @@
-import { api, el, day, dday, tag, visitor, subject, awardLine, hostName } from './common.js';
+import { api, backLink, el, day, dday, tag, visitor, subject, awardLine, hostName } from './common.js';
 
 const page = document.getElementById('page');
 const id = new URLSearchParams(location.search).get('id') ?? '';
@@ -34,13 +34,6 @@ function applyForm(c) {
     } catch (err) { msg.textContent = err.message; button.disabled = false; }
   });
   return form;
-}
-
-// 목록에서 왔으면 보던 자리로, 링크로 바로 들어왔으면 목록 첫 화면으로 갑니다.
-function backLink() {
-  return el('a', { class: 'back', href: '/', onclick: (e) => {
-    if (history.length > 1 && document.referrer.startsWith(`${location.origin}/`)) { e.preventDefault(); history.back(); }
-  } }, '← 뒤로가기');
 }
 
 function render(c, today) {
