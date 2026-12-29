@@ -146,6 +146,7 @@ create table if not exists public.team_requests (
   created_at timestamptz not null default now(),
   unique (post_id, student_no)
 );
+alter table public.team_requests add column if not exists comment text not null default '';
 -- 모집 글을 본 브라우저 기록입니다(조회수).
 create table if not exists public.team_interests (
   post_id uuid not null references public.team_posts(id) on delete cascade,

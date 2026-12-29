@@ -25,7 +25,7 @@ async function send(path, body = {}, question) {
 function request(r, i, full, noNotice) {
   return el('li', { class: 'form-card request' },
     el('h3', {}, r.name ? `${r.name} (${r.student_no})` : `신청 ${i + 1}`, el('small', {}, REQUEST_STATUS[r.status])),
-    facts([['학년', `${r.grade}학년`], ['입장 퀘스트', linked(r.answer)], ['아이디어 열어봄', r.status === 'member' && (r.opened_at ? time(r.opened_at) : '아직 안 봄')]]),
+    facts([['학년', `${r.grade}학년`], ['입장 퀘스트', linked(r.answer)], ['하고 싶은 한마디', r.comment && linked(r.comment)], ['아이디어 열어봄', r.status === 'member' && (r.opened_at ? time(r.opened_at) : '아직 안 봄')]]),
     r.status === 'waiting' && el('div', { class: 'actions' },
       !full && button('받기', () => send('decide', { request: r.id, status: 'accepted' }, noNotice ? '팀 공지가 비어 있어서 팀원이 연락할 방법 없음. 오픈채팅 링크를 팀 공지에 먼저 쓰는 것 추천. 그래도 받기?' : '받기? 팀 공지가 이 사람에게 보임. 진짜 아이디어는 아직 안 보임'), 'primary'),
       button('거절', () => send('decide', { request: r.id, status: 'rejected' }, '거절? 되돌리기 불가'))),

@@ -88,7 +88,7 @@ function renderTeams(teams) {
   const open = (t) => {
     $('applicants').replaceChildren(el('h2', {}, t.topic), el('p', { class: 'muted' }, title(t)), t.twin ? el('p', { class: 'notice' }, twin(t)) : '', teamFacts(t),
       facts([['쓴 학생', `${t.name} (${t.student_no})`], ['모집 공지', t.notice], ['진짜 아이디어', t.idea], ['팀 공지', t.team_notice]]),
-      el('h2', {}, `신청 ${t.requests.length}건`), ...t.requests.map((r) => facts([['학생', `${r.name} (${r.student_no})`], ['상태', REQUEST_STATUS[r.status]], ['입장 퀘스트', r.answer]])),
+      el('h2', {}, `신청 ${t.requests.length}건`), ...t.requests.map((r) => facts([['학생', `${r.name} (${r.student_no})`], ['상태', REQUEST_STATUS[r.status]], ['입장 퀘스트', r.answer], ['하고 싶은 한마디', r.comment]])),
       el('div', { class: 'actions' }, toggle(t), el('button', { type: 'button', onclick: () => $('applicants').close() }, '닫기')));
     $('applicants').showModal();
   };

@@ -106,7 +106,7 @@ export function teamRoutes({ account, app, admin, store, h, Bad, text, date, pub
     if (b.agree !== true) throw new Bad('개인정보 이용 동의 필요');
     const request = {
       post_id: p.id, code: newCode(), grade: grade(b.grade), student_no: studentNo(b.student_no), name: text(b.name, '이름', 20, true),
-      answer: long(b.answer, '입장 퀘스트', 10, 1000),
+      answer: long(b.answer, '입장 퀘스트', 10, 1000), comment: text(b.comment, '하고 싶은 한마디', 200),
     };
     if (!p.grades.includes(request.grade)) throw new Bad(`${p.grades.join('·')}학년만 모집`);
     if (request.student_no === p.student_no) throw new Bad('본인이 쓴 모집 글');
@@ -143,7 +143,7 @@ export function teamRoutes({ account, app, admin, store, h, Bad, text, date, pub
       return { ...base, me: 'owner', idea: post.idea, team_notice: post.team_notice, closed: post.closed, written_at: post.created_at,
         // 친한 사람만 골라 받지 않도록, 받기 전에는 이름과 학번을 보내지 않습니다.
         requests: requests.filter((r) => r.status !== 'rejected').map((r) => ({
-          id: r.id, status: r.status, grade: r.grade, answer: r.answer,
+          id: r.id, status: r.status, grade: r.grade, answer: r.answer, comment: r.comment ?? '',
           ...(r.status !== 'waiting' && { name: r.name, student_no: r.student_no, opened_at: r.opened_at }),
         })) };
     }
