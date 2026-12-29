@@ -96,3 +96,9 @@ create table if not exists public.contest_files (
 alter table public.contest_files enable row level security;
 revoke all on public.contest_files from anon, authenticated;
 grant all on public.contest_files to service_role;
+
+-- 양식(form)과 포스터(poster)를 따로 저장합니다. contests.poster에는 그림이 바뀔 때마다 달라지는 표시만 둡니다.
+alter table public.contests add column if not exists poster text not null default '';
+alter table public.contest_files add column if not exists slot text not null default 'form' check (slot in ('form', 'poster'));
+alter table public.contest_files drop constraint if exists contest_files_pkey;
+alter table public.contest_files add primary key (contest_id, slot);

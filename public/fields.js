@@ -23,7 +23,7 @@ function input(name, value = '', { area, options, ...attrs }) {
   if (options) {
     // 예전에 직접 적은 과목도 수정할 때 사라지지 않게 함께 보여 줍니다.
     const all = value && !options.includes(value) ? [value, ...options] : options;
-    const node = el('select', { name, ...attrs }, el('option', { value: '' }, '과목을 고르세요'), ...all.map((o) => el('option', { value: o }, o)));
+    const node = el('select', { name, ...attrs }, el('option', { value: '' }, '과목 선택'), ...all.map((o) => el('option', { value: o }, o)));
     node.value = value;
     return node;
   }
@@ -32,28 +32,56 @@ function input(name, value = '', { area, options, ...attrs }) {
   return node;
 }
 
+// 포스터는 고르자마자 줄여서 미리 보여 줍니다. 줄인 그림을 칸에 기억해 두었다가 보낼 때 씁니다.
+function posterField(c) {
+  const note = el('p', { class: 'muted', role: 'status' });
+  const shown = el('img', { class: 'poster-preview', alt: '고른 포스터 미리보기', hidden: true });
+  const pick = el('input', { type: 'file', name: 'poster_file', accept: 'image/*', onchange: () => {
+    pick.ready = pick.files[0] ? shrink(pick.files[0]) : null;
+    shown.hidden = true; note.textContent = '';
+    pick.ready?.then((url) => { shown.src = url; shown.hidden = false; }, (e) => { note.textContent = e.message; });
+  } });
+  return el('fieldset', {}, el('legend', {}, '포스터'),
+    el('p', { class: 'muted' }, '대회 목록과 대회 페이지에 표시. 학생 얼굴이나 연락처가 나온 사진은 금지'),
+    el('label', {}, c.poster ? '포스터 바꾸기' : '포스터 올리기', pick), note, shown,
+    c.poster && el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'remove_poster' }), '올린 포스터 지우기'));
+}
+async function shrink(file) {
+  const bad = '열 수 없는 사진. JPG나 PNG만 가능';
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(bad); });
+  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+  const canvas = el('canvas', { width: Math.max(1, Math.round(bitmap.width * scale)), height: Math.max(1, Math.round(bitmap.height * scale)) });
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
 export function contestFields(c = {}) {
   return [...FIELDS.map(([name, label, attrs]) => el('label', {}, attrs.required ? `${label} (필수)` : label, input(name, c[name] ?? '', attrs))),
+    posterField(c),
     el('fieldset', {}, el('legend', {}, '양식'),
-      el('p', { class: 'muted' }, `드라이브 주소를 넣거나 파일을 올려 주세요. 한글, 워드, PDF, 엑셀, PPT, 사진을 ${FILE_MB}MB까지 올릴 수 있어요.`),
+      el('p', { class: 'muted' }, `드라이브 주소 또는 파일. 한글, 워드, PDF, 엑셀, PPT, 사진 ${FILE_MB}MB까지 가능`),
       el('label', {}, '드라이브 주소', input('form_url', c.form_url, { type: 'url', maxlength: 500, placeholder: 'https://drive.google.com/...' })),
       el('label', {}, c.form_file ? `파일 바꾸기 (지금: ${c.form_file})` : '파일 올리기', el('input', { type: 'file', name: 'file', accept: FILE_TYPES })),
       c.form_file && el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'remove_file' }), '올린 파일 지우기')),
-    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'is_team', checked: c.is_team }), '팀으로 참가하는 대회 (정원은 팀 수로 세요)')];
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'is_team', checked: c.is_team }), '팀으로 참가하는 대회 (정원은 팀 수 기준)')];
 }
 
 const base64 = (file) => new Promise((done, fail) => {
   const r = new FileReader();
   r.onload = () => done(r.result.slice(r.result.indexOf(',') + 1));
-  r.onerror = () => fail(new Error('파일을 읽지 못했어요. 다시 골라 주세요.'));
+  r.onerror = () => fail(new Error('파일 읽기 실패. 다시 선택 필요'));
   r.readAsDataURL(file);
 });
 export async function contestValues(form) {
   const f = new FormData(form);
   const file = f.get('file');
-  if (file?.size > FILE_MB * 1024 * 1024) throw new Error(`파일이 너무 커요. ${FILE_MB}MB까지 올릴 수 있어요. 큰 파일은 드라이브 주소로 넣어 주세요.`);
+  if (file?.size > FILE_MB * 1024 * 1024) throw new Error(`파일 크기 초과. ${FILE_MB}MB까지 가능, 큰 파일은 드라이브 주소로 입력`);
+  const poster = await form.elements.poster_file.ready;
+  f.delete('poster_file');
   return {
-    ...Object.fromEntries(f), is_team: f.has('is_team'), remove_file: f.has('remove_file'),
+    ...Object.fromEntries(f), poster: poster ? poster.slice(poster.indexOf(',') + 1) : null, remove_poster: f.has('remove_poster'), is_team: f.has('is_team'), remove_file: f.has('remove_file'),
     file: file?.name ? { name: file.name, data: await base64(file) } : null,
   };
 }

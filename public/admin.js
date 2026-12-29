@@ -32,12 +32,13 @@ function row(c) {
     el('div', { class: 'what' },
       el('span', { class: 'name' }, el('span', { class: `status ${c.status}` }, STATUS[c.status]), ' ',
         on ? el('a', { href: `/contest?id=${c.id}` }, c.title) : c.title),
-      el('small', {}, `${dday(c, data.today)}, ${day(c.ends_on)}까지. ${c.viewers}명이 봄, ${school ? `신청 ${c.applicants}건` : `원문 누른 사람 ${c.linkers}명`}`),
+      el('small', {}, `${dday(c, data.today)}, ${day(c.ends_on)}까지. ${c.viewers}명 조회, ${school ? `신청 ${c.applicants}건` : `원문 누른 사람 ${c.linkers}명`}`),
       !school && el('small', {}, el('a', { href: c.source_url, target: '_blank', rel: 'noopener' }, '원문 보기'))),
     el('div', { class: 'actions' },
       school && el('button', { type: 'button', onclick: () => showApplicants(c) }, '신청자'),
       school && el('button', { type: 'button', onclick: () => openEditor(c) }, '수정'),
-      c.form_file && el('button', { type: 'button', onclick: () => openFile(c) }, '양식 파일'),
+      c.form_file && el('button', { type: 'button', onclick: () => openFile(c, 'form') }, '양식 파일'),
+      c.poster && el('button', { type: 'button', onclick: () => openFile(c, 'poster') }, '포스터'),
       el('button', { type: 'button', onclick: () => setStatus([c.id], on ? 'hidden' : 'published') }, on ? '숨기기' : '공개하기'),
       school && el('button', { type: 'button', class: 'danger', onclick: () => remove(c) }, '삭제')));
 }
@@ -49,23 +50,23 @@ function render() {
     $(kind).replaceChildren(...(rows.length ? rows.map(row) : [el('li', { class: 'empty' }, empty)]));
     return rows;
   };
-  const asked = fill('school', '아직 올린 교내대회가 없어요.').filter((c) => c.status === 'pending');
-  $('asked').textContent = asked.length ? `학생이 추가한 대회 ${asked.length}개가 확인을 기다려요. 내용을 보고 공개하기를 눌러 주세요.` : '';
-  const pending = fill('external', '가져온 교외대회가 없어요.').filter((c) => c.status === 'pending');
-  $('pending').textContent = pending.length ? `확인을 기다리는 대회 ${pending.length}개` : '';
+  const asked = fill('school', '올린 교내대회 없음').filter((c) => c.status === 'pending');
+  $('asked').textContent = asked.length ? `학생이 추가한 대회 ${asked.length}개 확인 대기 중. 내용 확인 후 공개하기` : '';
+  const pending = fill('external', '가져온 교외대회 없음').filter((c) => c.status === 'pending');
+  $('pending').textContent = pending.length ? `확인 대기 중인 대회 ${pending.length}개` : '';
   $('publish-all').hidden = !pending.length;
-  $('publish-all').onclick = () => confirm(`대회 ${pending.length}개를 모두 공개할까요?`) && setStatus(pending.map((c) => c.id), 'published');
+  $('publish-all').onclick = () => confirm(`대회 ${pending.length}개 모두 공개?`) && setStatus(pending.map((c) => c.id), 'published');
 }
 // 공개하기 전에 학생이 올린 파일을 받아서 확인합니다.
-const openFile = run(async (c) => {
-  const { name, data } = await call(`/contests/${c.id}/file`);
+const openFile = run(async (c, slot) => {
+  const { name, data } = await call(`/contests/${c.id}/file/${slot}`);
   const bytes = Uint8Array.from(atob(data), (x) => x.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
   el('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 const remove = run(async (c) => {
-  if (!confirm(`"${c.title}" 대회와 신청 ${c.applicants}건을 삭제할까요? 되돌릴 수 없어요.`)) return;
+  if (!confirm(`"${c.title}" 대회와 신청 ${c.applicants}건 삭제? 복구 불가`)) return;
   await call(`/contests/${c.id}`, { method: 'DELETE' });
   await load();
 });
@@ -105,7 +106,7 @@ const showApplicants = run(async (c) => {
     el('h2', {}, `${c.title} 신청자 ${rows.length}건`),
     rows.length ? el('div', { class: 'scroll' }, el('table', {},
       el('thead', {}, el('tr', {}, ...cols.map(([, l]) => el('th', {}, l)))),
-      el('tbody', {}, ...rows.map((r) => el('tr', {}, ...cols.map(([k]) => el('td', {}, r[k]))))))) : el('p', {}, '아직 신청한 학생이 없어요.'),
+      el('tbody', {}, ...rows.map((r) => el('tr', {}, ...cols.map(([k]) => el('td', {}, r[k]))))))) : el('p', {}, '신청한 학생 없음'),
     el('div', { class: 'actions' }, rows.length > 0 && el('button', { type: 'button', onclick: download }, '엑셀용 파일 받기'),
       el('button', { type: 'button', onclick: () => $('applicants').close() }, '닫기')));
   $('applicants').showModal();
@@ -122,11 +123,11 @@ $('logout').addEventListener('click', logout);
 $('add').addEventListener('click', () => openEditor());
 $('import').addEventListener('click', run(async () => {
   const b = $('import'); const label = b.textContent;
-  b.disabled = true; b.textContent = '가져오는 중, 20초쯤 걸려요';
+  b.disabled = true; b.textContent = '가져오는 중, 약 20초';
   try {
     const { count } = await call('/import', { method: 'POST' });
     await load();
-    alert(`학생이 나갈 수 있는 대회 ${count}개를 확인했어요.`);
+    alert(`학생 참가 가능 대회 ${count}개 확인 완료`);
   } finally { b.disabled = false; b.textContent = label; }
 }));
 if (key) load().catch(logout);

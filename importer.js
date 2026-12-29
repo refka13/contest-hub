@@ -103,6 +103,17 @@ export function parseGuide(html, id) {
   };
 }
 
+// 이미 가져온 대회도 guides.js의 글을 고치면 다음에 가져올 때 새 글로 바뀝니다.
+export function refreshGuide(id, { summary, submit_items }) {
+  if (!GUIDES[id]) return { summary, submit_items };
+  const [intro, items, form] = GUIDES[id];
+  const keep = (text, label) => text.split('\n').filter((line) => label.test(line));
+  return {
+    summary: [intro, ...keep(summary, /^(참가비|접수 방법): /)].filter(Boolean).join('\n'),
+    submit_items: [items, ...(form ? [`양식: ${form}`] : keep(submit_items, /^양식: /))].filter(Boolean).join('\n'),
+  };
+}
+
 const pause = () => new Promise((r) => setTimeout(r, 1000)); // 상대 서버에 부담을 주지 않도록 1초씩 쉽니다.
 async function getPage(url) {
   const res = await fetch(url, { headers: { 'User-Agent': 'school-contest-list/0.1' }, signal: AbortSignal.timeout(15_000) });
@@ -124,10 +135,10 @@ export async function fetchExternal(known = new Map()) {
       if (Object.values(CATEGORIES).includes(row.category)) found.set(row.source_id, row);
     }
   }
-  if (!listed || !found.size) throw new Error('목록을 읽지 못했어요. 사이트 구조가 바뀌었을 수 있어요.');
+  if (!listed || !found.size) throw new Error('목록 읽기 실패. 사이트 구조 변경 가능성 있음');
   for (const row of found.values()) {
     const { award = '', summary = '', submit_items = '' } = known.get(row.source_id) ?? {};
-    Object.assign(row, { award, summary, submit_items });
+    Object.assign(row, { award, ...refreshGuide(row.source_id.split(':')[1], { summary, submit_items }) });
     if (award && summary) continue;
     await pause();
     // 한 대회를 못 읽어도 나머지는 계속 가져오고, 다음 날 다시 시도합니다.

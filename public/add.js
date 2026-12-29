@@ -13,8 +13,8 @@ form.addEventListener('submit', async (e) => {
   try {
     const body = await contestValues(form);
     await api('/contests', { method: 'POST', body });
-    const done = el('section', { class: 'done', tabindex: -1 }, el('h2', {}, '추가했어요'),
-      el('p', {}, `"${body.title}" 대회는 관리자가 확인하면 목록에 나와요.`),
+    const done = el('section', { class: 'done', tabindex: -1 }, el('h2', {}, '추가 완료'),
+      el('p', {}, `"${body.title}" 대회는 관리자 확인 후 목록에 공개`),
       el('p', {}, el('a', { href: '/add' }, '다른 대회 추가하기')));
     form.replaceWith(done); done.focus();
   } catch (err) { msg.textContent = err.message; button.disabled = false; }

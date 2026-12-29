@@ -17,10 +17,10 @@ export async function api(path, { method = 'GET', body, headers = {} } = {}) {
       method, headers: { ...(body && { 'Content-Type': 'application/json' }), ...headers },
       body: body && JSON.stringify(body),
     });
-  } catch { throw new Error('서버에 연결하지 못했어요. 인터넷을 확인하고 다시 시도해 주세요.'); }
+  } catch { throw new Error('서버 연결 실패. 인터넷 확인 후 다시 시도'); }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error ?? '문제가 생겼어요.'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.error ?? '오류 발생'), { status: res.status });
   return data;
 }
 
@@ -51,7 +51,7 @@ const SPECIAL = /국가대표|출전|면제|출간|연재|계약|투자|지원|�
 export const isSpecial = (part) => SPECIAL.test(part) && part.length <= 60;
 export function awardLine(c) {
   const { top, rest } = awards(c);
-  if (!top.length && !rest.length) return c.kind === 'school' ? '대회 페이지에서 확인' : '원문에서 확인';
+  if (!top.length && !rest.length) return c.kind === 'school' ? '대회 페이지 확인' : '원문 확인';
   return el('span', {}, ...top.map((t) => el('strong', { class: 'big-award' }, t)),
     ...rest.flatMap((p, i) => [i > 0 && ', ', isSpecial(p) ? el('span', { class: 'special-award' }, p) : p]));
 }
@@ -62,6 +62,9 @@ export const kindName = (c) => (c.kind === 'school' ? '교내' : '교외');
 const SUBJECT = [[/문학|글쓰기|국어|독서/, 'words'], [/과학|수학|IT|코딩|영어|학문/, 'science'], [/아이디어|창업|발명/, 'idea']];
 export const subject = (name) => name && el('span', { class: `subject ${SUBJECT.find(([re]) => re.test(name))?.[1] ?? ''}` }, name);
 export const tag = (c) => el('span', { class: `tag ${c.kind}` }, kindName(c));
+
+// 포스터가 바뀌면 주소도 바뀌어서 예전 그림이 남지 않습니다.
+export const poster = (c, alt) => c.poster && el('img', { class: 'poster', src: `/api/contests/${c.id}/poster?v=${c.poster}`, alt, loading: 'lazy' });
 
 // 이름 대신 무작위 번호로 같은 브라우저인지만 구분합니다.
 export function visitor() {

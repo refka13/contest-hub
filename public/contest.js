@@ -1,4 +1,4 @@
-import { api, backLink, el, day, dday, tag, visitor, subject, awardLine, hostName } from './common.js';
+import { api, backLink, poster, el, day, dday, tag, visitor, subject, awardLine, hostName } from './common.js';
 
 const page = document.getElementById('page');
 const id = new URLSearchParams(location.search).get('id') ?? '';
@@ -17,7 +17,7 @@ function applyForm(c) {
     c.is_team && el('label', {}, '팀원 학번과 이름', el('textarea', { name: 'members', required: true, maxlength: 200, rows: 2, placeholder: '20316 김하나, 20317 이두리' })),
     el('label', {}, '하고 싶은 말 (선택)', el('textarea', { name: 'message', maxlength: 500, rows: 3 })),
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }),
-      '대회 운영을 위해 학번과 이름을 담당 선생님과 관리자가 보는 것에 동의해요. 동의하지 않으면 사이트에서 신청할 수 없어요.'),
+      '대회 운영을 위해 담당 선생님과 관리자가 학번과 이름을 보는 것에 동의 (동의하지 않으면 사이트 신청 불가)'),
     msg, button);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -26,8 +26,8 @@ function applyForm(c) {
     try {
       const { code } = await api(`/contests/${id}/apply`, { method: 'POST', body: { ...Object.fromEntries(f), agree: f.has('agree') } });
       const done = el('section', { class: 'done', tabindex: -1 },
-        el('h2', {}, '신청했어요'),
-        el('p', {}, '신청 번호를 꼭 적어 두세요. 확인하거나 취소할 때 필요하고, 다시 볼 수 없어요.'),
+        el('h2', {}, '신청 완료'),
+        el('p', {}, '신청 번호 꼭 적어 두기. 확인·취소할 때 필요, 다시 보기 불가'),
         el('p', { class: 'code' }, code),
         c.submit_items && el('p', {}, `제출할 것: ${c.submit_items}`));
       form.replaceWith(done); done.focus();
@@ -68,19 +68,20 @@ function render(c, today) {
     el('h1', {}, c.title),
     c.host && el('p', { class: 'muted' }, hostName(c)),
     intro && el('p', { class: 'intro pre' }, intro),
+    poster(c, `${c.title} 포스터`),
     c.award && el('section', { class: 'certificate' }, el('h2', {}, '상'), el('p', { class: 'pre' }, awardLine(c))),
     el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
     el('section', { class: 'prepare' }, el('h2', {}, '준비할 것'),
-      el('dl', {}, ...[['제출할 것', items || (school ? '' : '원문에서 확인')], ['필요한 양식', labeled['양식'] || (school ? (c.form_url || c.form_file ? '아래 버튼으로 받기' : '') : '원문에서 확인')]]
-        .map(([k, v]) => [k, v || '따로 없어요']).flatMap(([k, v]) => [el('dt', {}, k), el('dd', { class: 'pre' }, v)]))),
+      el('dl', {}, ...[['제출할 것', items || (school ? '' : '원문 확인')], ['필요한 양식', labeled['양식'] || (school ? (c.form_url || c.form_file ? '아래 버튼으로 받기' : '') : '원문 확인')]]
+        .map(([k, v]) => [k, v || '없음']).flatMap(([k, v]) => [el('dt', {}, k), el('dd', { class: 'pre' }, v)]))),
     c.form_file && el('p', {}, el('a', { class: 'button', href: `/api/contests/${c.id}/file` }, `양식 받기: ${c.form_file}`)),
     c.form_url && el('p', {}, el('a', { class: 'button', href: c.form_url, target: '_blank', rel: 'noopener' }, c.form_file ? '드라이브에서 양식 보기' : '양식 받기')),
     !school && el('section', {},
-      el('p', {}, '양식 파일과 자세한 내용은 원문에서 볼 수 있어요. 신청하기 전에 꼭 확인하세요.'),
+      el('p', {}, '양식 파일과 자세한 내용은 원문에 있음. 신청 전 확인 필수'),
       el('a', { class: 'button primary', href: c.source_url, target: '_blank', rel: 'noopener', onclick: () => count('link') }, '콘테스트코리아에서 보고 신청하기')),
-    school && (over ? el('p', { class: 'notice' }, '신청이 마감됐어요.')
-      : before ? el('p', { class: 'notice' }, `${day(c.starts_on)}부터 신청할 수 있어요.`)
-      : full ? el('p', { class: 'notice' }, '정원이 다 찼어요.') : applyForm(c)),
+    school && (over ? el('p', { class: 'notice' }, '신청 마감')
+      : before ? el('p', { class: 'notice' }, `${day(c.starts_on)}부터 신청 가능`)
+      : full ? el('p', { class: 'notice' }, '정원 마감') : applyForm(c)),
     school && el('p', {}, el('a', { href: '/my' }, '이미 신청했다면 확인하거나 취소하기')),
     el('p', { class: 'muted' }, `${c.viewers}명 조회`),
   ].flat().filter(Boolean));

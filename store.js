@@ -8,7 +8,7 @@ export class StoreError extends Error {
 
 const DEFAULTS = {
   status: 'pending', category: '', host: '', target: '', starts_on: null, event_info: '',
-  award: '', summary: '', submit_items: '', criteria: '', contact: '', form_url: '', form_file: '',
+  award: '', summary: '', submit_items: '', criteria: '', contact: '', form_url: '', form_file: '', poster: '',
   capacity: null, is_team: false, source_id: null, source_url: '', fetched_at: null,
 };
 
@@ -70,15 +70,15 @@ function fileStore() {
       db.files = db.files.filter((f) => f.contest_id !== id);
       save();
     },
-    async saveFile(contest_id, { name, data }) {
-      db.files = [...db.files.filter((f) => f.contest_id !== contest_id), { contest_id, name, data }];
+    async saveFile(contest_id, slot, { name, data }) {
+      db.files = [...db.files.filter((f) => f.contest_id !== contest_id || f.slot !== slot), { contest_id, slot, name, data }];
       save();
     },
-    async getFile(contest_id) {
-      const f = db.files.find((x) => x.contest_id === contest_id);
+    async getFile(contest_id, slot) {
+      const f = db.files.find((x) => x.contest_id === contest_id && x.slot === slot);
       return f ? { name: f.name, data: f.data } : null;
     },
-    async removeFile(contest_id) { db.files = db.files.filter((f) => f.contest_id !== contest_id); save(); },
+    async removeFile(contest_id, slot) { db.files = db.files.filter((f) => f.contest_id !== contest_id || f.slot !== slot); save(); },
     async upsertExternal(rows) {
       for (const r of rows) {
         const old = db.contests.find((c) => c.source_id === r.source_id);

@@ -89,11 +89,16 @@ html { scroll-behavior: smooth; }
 .tag { font-size: .8rem; font-weight: 700; padding: .1rem .55rem; border-radius: 99px; border: 1px solid currentColor; }
 .tag.school { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
 .tag.external { color: var(--soft); }
+/* 포스터: 대회 페이지에서는 전체를, 카드에서는 윗부분을 보여 줍니다. */
+.poster { display: block; max-width: min(100%, 28rem); height: auto; margin: 1.5rem auto; border-radius: 12px; border: 1px solid var(--line); }
+.poster-preview { max-width: 12rem; border-radius: 8px; border: 1px solid var(--line); }
+
 /* 대회 카드 */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 1rem; }
 .cards li { display: grid; }
 .cards li > a { display: flex; flex-direction: column; padding: 1.15rem 1.25rem 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; transition: border-color .15s, transform .15s; }
 .cards li > a:hover { border-color: var(--board); transform: translateY(-3px); }
+.cards .poster { width: calc(100% + 2.5rem); max-width: none; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; margin: -1.15rem -1.25rem 1rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 13px 13px 0 0; }
 .cards small { color: var(--soft); font-size: .85rem; }
 .cards .when { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .7rem; }
 .cards .when strong { font-size: 1.15rem; }

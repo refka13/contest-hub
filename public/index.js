@@ -1,4 +1,4 @@
-import { api, el, day, dday, subject, awards, awardLine, hostName, daysLeft } from './common.js';
+import { api, el, day, dday, subject, awards, awardLine, hostName, daysLeft, poster } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
@@ -9,6 +9,7 @@ function card(c, mixed) {
   const label = dday(c, data.today);
   const urgent = label === '오늘 마감' || /^D-[1-3]$/.test(label);
   return el('li', {}, el('a', { href: `/contest?id=${c.id}` },
+    poster(c, ''),
     el('span', { class: 'when' }, el('strong', { class: urgent && 'urgent' }, label), el('small', {}, `${day(c.ends_on)}까지`)),
     mixed && el('span', { class: 'labels' }, subject(c.category)),
     el('span', { class: 'name' }, c.title),
@@ -50,7 +51,7 @@ function sorted(contests) {
 // 장관상 같은 큰 상이 있으면 그것만 상장 모양으로 크게 보여 줍니다. 없을 때만 다른 상을 씁니다.
 function pickCard(c) {
   const { top, rest } = awards(c);
-  const [main = '상은 대회 페이지에서 확인', ...more] = top.length ? top : rest;
+  const [main = '상은 대회 페이지 확인', ...more] = top.length ? top : rest;
   return el('a', { href: `/contest?id=${c.id}` },
     el('span', { class: 'pick-info' },
       el('strong', { class: 'pick-title' }, c.title),
@@ -70,7 +71,7 @@ const section = (name, cls, note, cs, mixed = false) => el('section', {},
 function schoolSection(cs) {
   const box = section('교내', 'school', '', sorted(cs), true);
   box.firstChild.replaceWith(el('div', { class: 'group-row' }, box.firstChild.cloneNode(true), el('a', { class: 'add', href: '/add' }, '교내대회 추가하기')));
-  if (!cs.length) box.lastChild.replaceWith(el('p', { class: 'empty' }, '아직 올라온 교내대회가 없어요.'));
+  if (!cs.length) box.lastChild.replaceWith(el('p', { class: 'empty' }, '올라온 교내대회 없음'));
   return box;
 }
 
@@ -87,7 +88,7 @@ function render() {
     ...(showSchool ? [schoolSection(school)] : []),
     ...groups(soon).map(([name, cs]) => section(name, subject(name).className, '', sorted(cs))),
     ...(later.length ? [section('여유 있는 대회', 'later', `, ${LATER}일 이상 남음`, later, true)] : []),
-  ] : [el('p', { class: 'empty' }, data.contests.length ? '조건에 맞는 대회가 없어요. 과목이나 검색어를 바꿔 보세요.' : '아직 올라온 대회가 없어요.')]));
+  ] : [el('p', { class: 'empty' }, data.contests.length ? '조건에 맞는 대회 없음' : '올라온 대회 없음')]));
 }
 
 $('kinds').addEventListener('click', (e) => {
@@ -130,7 +131,7 @@ try {
   data = await api('/contests');
   data.contests = data.contests.filter(forHighSchool);
   const best = pick(data.contests);
-  $('pick').replaceChildren(best ? pickCard(best) : el('p', {}, '지금 접수 중인 대회가 없어요.'));
+  $('pick').replaceChildren(best ? pickCard(best) : el('p', {}, '접수 중인 대회 없음'));
   if (data.contests.length) $('go').textContent = `대회 ${data.contests.length}개 보러 가기`;
   $('category').append(...[...new Set(data.contests.map((c) => c.category).filter(Boolean))].sort().map((c) => el('option', { value: c }, c)));
   render();
