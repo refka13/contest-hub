@@ -60,13 +60,13 @@ async function shrink(file) {
 
 export function contestFields(c = {}) {
   return [...FIELDS.map(([name, label, attrs]) => el('label', {}, attrs.required ? `${label} (필수)` : label, input(name, c[name] ?? '', attrs))),
+    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'is_team', checked: c.is_team }), '팀으로 참가하는 대회 (정원은 팀 수 기준)'),
     posterField(c),
     el('fieldset', {}, el('legend', {}, '양식'),
       el('p', { class: 'muted' }, `드라이브 주소 또는 파일. 한글, 워드, PDF, 엑셀, PPT, 사진 ${FILE_MB}MB까지 가능`),
       el('label', {}, '드라이브 주소', input('form_url', c.form_url, { type: 'url', maxlength: 500, placeholder: 'https://drive.google.com/...' })),
       el('label', {}, c.form_file ? `파일 바꾸기 (지금: ${c.form_file})` : '파일 올리기', el('input', { type: 'file', name: 'file', accept: FILE_TYPES })),
       c.form_file && el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'remove_file' }), '올린 파일 지우기')),
-    el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'is_team', checked: c.is_team }), '팀으로 참가하는 대회 (정원은 팀 수 기준)'),
     questionEditor(c.questions)];
 }
 
