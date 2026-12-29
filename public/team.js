@@ -1,24 +1,21 @@
 import { api, backLink, el } from './common.js';
-import { loginBox, me } from './account.js';
+import { afterLogin } from './account.js';
 import { REQUEST_STATUS, facts, linked, teamFacts } from './teams.js';
 
 document.querySelector('main').prepend(backLink());
-const form = document.getElementById('lookup');
 const result = document.getElementById('result');
 const time = (t) => new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const button = (label, onclick, cls) => el('button', { type: 'button', onclick, class: cls }, label);
 const secret = (title, text, note) => el('section', { class: 'form-card' }, el('h3', {}, title), el('p', { class: 'pre' }, text), note && el('p', { class: 'muted note' }, note));
-let code = '';
-let mine = null; // 로그인했을 때 내 계정에 저장된 팀 번호
+let code = ''; // 지금 열어 둔 팀
 
-// 번호는 이 화면에만 두고 저장하지 않습니다.
 async function send(path, body = {}, question) {
   if (question && !confirm(question)) return;
   const msg = result.querySelector('.error');
   if (msg) msg.textContent = '';
   try {
     const data = await api(`/team/${path}`, { method: 'POST', body: { code, ...body } });
-    if (data) show(data); else { form.hidden = false; form.reset(); result.replaceChildren(el('p', { class: 'notice' }, '취소 완료')); showAccount(); }
+    if (data) show(data); else { result.replaceChildren(el('p', { class: 'notice' }, '취소 완료')); showAccount(); }
   } catch (e) { if (msg) msg.textContent = e.message; else result.replaceChildren(el('p', { class: 'error' }, e.message)); }
 }
 
@@ -60,34 +57,24 @@ function memberView(d) {
   ];
 }
 function show(d) {
-  form.hidden = true; account.replaceChildren();
+  account.replaceChildren();
   result.replaceChildren(el('section', { class: 'form-card form-head' }, el('h2', {}, d.team.topic), el('p', {}, el('a', { href: `/contest?id=${d.contest.id}` }, d.contest.title))),
     ...(d.me === 'owner' ? ownerView(d) : memberView(d)).filter(Boolean), el('p', { class: 'error', role: 'alert' }),
-    el('div', { class: 'actions' }, mine && !mine.includes(code.toUpperCase()) && button('내 계정에 저장', keep), button('새로 불러오기', () => send('view')), button('나가기', () => { code = ''; form.hidden = false; form.reset(); result.replaceChildren(); showAccount(); })));
-}
-async function keep(e) {
-  const at = e.target;
-  try { await api('/me/teams', { method: 'POST', body: { code } }); mine.push(code.toUpperCase()); at.textContent = '저장 완료'; at.disabled = true; } catch (err) { at.textContent = err.message; }
+    el('div', { class: 'actions' }, button('새로 불러오기', () => send('view')), button('내 팀 목록', () => { code = ''; result.replaceChildren(); showAccount(); })));
 }
 
-// 구글로 로그인하면 번호 없이 내 팀 목록이 나옵니다.
 const account = el('section', { id: 'account' });
-form.before(account);
+result.before(account);
 const MINE = { waiting: '확인 전', accepted: '합류', member: '합류, 아이디어 열림', rejected: '이번에는 팀이 안 됨', removed: '팀에서 빠짐', left: '팀에서 나옴' };
-async function showAccount() {
-  const { client_id, signed_in } = await me();
-  if (!client_id || form.hidden) return; // 그사이 팀 화면을 열었으면 그대로 둡니다.
-  if (!signed_in) { mine = null; account.replaceChildren(loginBox(client_id, '구글로 로그인하면 팀 번호 없이 내 팀 보기 가능', showAccount)); return; }
+const showAccount = () => afterLogin(account, '구글로 로그인하면 내 팀이 나옴', showTeams);
+async function showTeams() {
   try {
     const { teams } = await api('/me/teams');
-    mine = teams.map((t) => t.code);
-    if (form.hidden) return;
-    account.replaceChildren(el('h2', {}, '내 팀'),
+    account.replaceChildren(
       teams.length ? el('ul', { class: 'my-teams' }, ...teams.map((t) => el('li', {}, el('button', { type: 'button', onclick: () => { code = t.code; send('view'); } },
         el('strong', {}, t.topic), el('small', {}, t.me === 'owner' ? `내가 모집, ${t.state}${t.waiting ? `, 확인할 신청 ${t.waiting}건` : ''}` : `내가 신청, ${MINE[t.status]}`)))))
-        : el('p', { class: 'muted' }, '저장된 팀 없음. 아래에 번호를 넣고 내 계정에 저장 누르기'),
+        : el('p', { class: 'muted' }, '모집하거나 신청한 팀 없음'),
       button('로그아웃', async () => { try { await api('/logout', { method: 'POST' }); location.reload(); } catch (e) { account.append(el('p', { class: 'error' }, e.message)); } }));
   } catch (e) { account.replaceChildren(el('p', { class: 'error' }, e.message)); }
 }
 showAccount();
-form.addEventListener('submit', (e) => { e.preventDefault(); code = new FormData(form).get('code').trim(); send('view'); });

@@ -1,5 +1,6 @@
 import { api, backLink, el, visitor } from './common.js';
-import { GRADES, area, choices, codeBox, field, linked, sendForm, teamFacts, who } from './teams.js';
+import { afterLogin } from './account.js';
+import { GRADES, area, choices, doneBox, field, linked, sendForm, teamFacts, who } from './teams.js';
 
 const page = document.getElementById('page');
 const id = new URLSearchParams(location.search).get('id') ?? '';
@@ -21,12 +22,12 @@ function render(t, contest) {
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }), '팀 구성을 위해 관리자가 학번, 이름, 퀘스트, 한마디를 보고, 받아준 뒤 모집한 사람이 학번과 이름을, 팀원이 이름을 보는 것에 동의 (동의하지 않으면 신청 불가)'),
   ], async (f) => {
     const body = { ...Object.fromEntries(f), grade: Number(f.get('grade')), notice_ok: f.has('notice_ok'), agree: f.has('agree') };
-    const done = await api(`/teams/${id}/join`, { method: 'POST', body });
-    return codeBox('신청 완료', done, '알림은 안 가니 내 팀 보기에서 결과 확인');
+    await api(`/teams/${id}/join`, { method: 'POST', body });
+    return doneBox('신청 완료', '알림은 안 가니 내 팀 보기에서 결과 확인');
   });
-  const write = el('button', { type: 'button', class: 'primary', onclick: () => { form.hidden = false; write.hidden = true; form.scrollIntoView({ behavior: 'smooth' }); form.querySelector('input').focus({ preventScroll: true }); } }, '신청서 쓰기');
-  form.hidden = true;
-  page.replaceChildren(...head, write, form, seen);
+  const write = el('button', { type: 'button', class: 'primary', onclick: () => { write.hidden = true; afterLogin(spot, '구글로 로그인하면 신청 가능. 결과는 같은 계정으로 확인', () => { spot.replaceChildren(form); form.scrollIntoView({ behavior: 'smooth' }); form.querySelector('input').focus({ preventScroll: true }); }); } }, '신청서 쓰기');
+  const spot = el('div', {});
+  page.replaceChildren(...head, write, spot, seen);
 }
 
 try {

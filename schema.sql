@@ -172,3 +172,7 @@ create table if not exists public.account_codes (
 alter table public.account_codes enable row level security;
 revoke all on public.account_codes from anon, authenticated;
 grant all on public.account_codes to service_role;
+
+-- 교내대회 결과입니다. 누구나 볼 수 있어서 학번은 넣지 않습니다.
+alter table public.contests add column if not exists winners text not null default '';
+alter table public.contests add column if not exists selected text not null default '';

@@ -1,5 +1,6 @@
 import { api, backLink, day, el } from './common.js';
-import { GRADES, area, choices, codeBox, field, sendForm, who } from './teams.js';
+import { afterLogin } from './account.js';
+import { GRADES, area, choices, doneBox, field, sendForm, who } from './teams.js';
 
 const page = document.getElementById('page');
 const id = new URLSearchParams(location.search).get('id') ?? '';
@@ -31,11 +32,13 @@ function render(c, today) {
     el('label', { class: 'check' }, el('input', { type: 'checkbox', name: 'agree', required: true }), '팀원 모집을 위해 관리자가 학번, 이름, 쓴 내용을 보고, 받아준 팀원이 이름을 보는 것에 동의 (동의하지 않으면 모집 불가)'),
   ], async (f) => {
     const body = { ...Object.fromEntries(f), size: Number(f.get('size')), grade: Number(f.get('grade')), grades: f.getAll('grades').map(Number), agree: f.has('agree') };
-    const done = await api(`/contests/${id}/teams`, { method: 'POST', body });
-    return codeBox('모집 글 작성 완료', done, '관리자 확인 후 공개. 신청자 확인과 팀 공지 수정은 내 팀 보기에서');
+    await api(`/contests/${id}/teams`, { method: 'POST', body });
+    return doneBox('모집 글 작성 완료', '관리자 확인 후 공개. 신청자 확인과 팀 공지 수정은 내 팀 보기에서');
   });
+  const spot = el('div', {});
   page.replaceChildren(backLink(), el('section', { class: 'form-card form-head' }, el('h1', {}, '팀원 모집하기'), el('p', {}, c.title),
-    c.kind !== 'school' && el('p', { class: 'muted' }, '팀 참가가 되는 대회인지 원문에서 먼저 확인')), form);
+    c.kind !== 'school' && el('p', { class: 'muted' }, '팀 참가가 되는 대회인지 원문에서 먼저 확인')), spot);
+  afterLogin(spot, '구글로 로그인하면 모집 글 쓰기 가능. 신청자는 같은 계정으로 확인', () => spot.replaceWith(form));
 }
 
 try {

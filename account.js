@@ -1,4 +1,4 @@
-// 구글 로그인입니다. 팀 번호를 잃어버리지 않게 계정에 묶어 두는 데만 씁니다.
+// 구글 로그인입니다. 신청, 팀, 올린 대회가 누구 것인지 확인하는 데 씁니다.
 // 이름과 이메일은 저장하지 않고, 구글이 준 계정 번호를 되돌릴 수 없게 바꾼 값만 저장합니다.
 import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify } from 'node:crypto';
 
@@ -60,13 +60,16 @@ export function accountRoutes({ app, store, h, Bad, codeLimit, clientId, secret,
     res.cookie('session', session.make(sub), { ...cookie, maxAge: DAYS * 86_400_000 }).status(204).end();
   }));
   app.post('/api/logout', (req, res) => res.clearCookie('session', cookie).status(204).end());
+  // 신청과 팀은 번호로, 올린 대회는 contest:대회번호로 계정에 묶어 둡니다. 번호만 알아서는 열 수 없습니다.
+  const need = (req) => { const who = current(req); if (!who) throw new Bad('구글 로그인 필요', 401); return who; };
   return {
-    current,
-    // 번호는 이미 만들어졌으므로, 계정에 저장하지 못해도 신청이 실패하지는 않습니다.
+    current, need,
+    codes: async (req) => (await store.accountCodes(need(req))).reverse(),
+    owns: async (req, code) => { const who = current(req); return Boolean(who) && (await store.accountCodes(who)).includes(code); },
+    // 저장에 실패하면 나중에 열 방법이 없으므로, 신청이나 글을 저장하기 전에 먼저 부릅니다.
     async keep(req, code) {
-      const account = current(req);
-      if (!account) return false;
-      try { await store.saveAccountCode(account, code); return true; } catch (e) { console.error('팀 번호 저장 실패:', e.message); return false; }
+      const who = need(req);
+      try { await store.saveAccountCode(who, code); } catch (e) { console.error('계정에 저장 실패:', e.message); throw new Bad('저장 실패. 잠시 후 다시 시도', 502); }
     },
   };
 }

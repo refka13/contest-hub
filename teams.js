@@ -70,6 +70,7 @@ export function teamRoutes({ account, app, admin, store, h, Bad, text, date, pub
 
   // ===== 모집 글 쓰기 =====
   app.post('/api/contests/:id/teams', writeLimit, h(async (req, res) => {
+    account.need(req);
     const c = await published(req.params.id);
     if (c.kind === 'school' && !c.is_team) throw new Bad('혼자 참가하는 대회');
     const b = req.body ?? {};
@@ -92,12 +93,14 @@ export function teamRoutes({ account, app, admin, store, h, Bad, text, date, pub
     const mine = await store.teamPosts({ contest_id: c.id });
     if (mine.some((p) => p.student_no === post.student_no)) throw new Bad('이 대회에 이미 모집 글을 쓴 학번', 409);
     if ((await store.teamPosts({ status: 'pending' })).length >= 100) throw new Bad('확인 대기 중인 모집 글이 너무 많음. 나중에 다시 추가', 429);
+    await account.keep(req, post.code);
     await store.insertTeamPost(post);
-    res.status(201).json({ code: post.code, saved: await account.keep(req, post.code) });
+    res.status(201).json({ ok: true });
   }));
 
   // ===== 신청하기 =====
   app.post('/api/teams/:team/join', writeLimit, h(async (req, res) => {
+    account.need(req);
     const [p, , requests] = await publicPost(req);
     const now = state(p, requests);
     if (now !== '모집 중') throw new Bad(now);
@@ -110,17 +113,20 @@ export function teamRoutes({ account, app, admin, store, h, Bad, text, date, pub
     };
     if (!p.grades.includes(request.grade)) throw new Bad(`${p.grades.join('·')}학년만 모집`);
     if (request.student_no === p.student_no) throw new Bad('본인이 쓴 모집 글');
+    await account.keep(req, request.code);
     try { await store.insertTeamRequest(request); } catch (e) {
       if (e.code === 'DUPLICATE') throw new Bad('이미 신청한 학번', 409);
       throw e;
     }
-    res.status(201).json({ code: request.code, saved: await account.keep(req, request.code) });
+    res.status(201).json({ ok: true });
   }));
 
-  // ===== 내 팀 (번호로 확인) =====
+  // ===== 내 팀 (내 계정에 있는 팀만) =====
   async function byCode(req) {
-    const found = await find(text(req.body?.code, '팀 번호', 20, true).toUpperCase());
-    if (!found) throw new Bad('팀 번호를 찾을 수 없음. 다시 확인 필요', 404);
+    account.need(req);
+    const code = text(req.body?.code, '팀', 20, true);
+    const found = await account.owns(req, code) ? await find(code) : null;
+    if (!found) throw new Bad('내 팀을 찾을 수 없음', 404);
     return found;
   }
   async function find(code) {
@@ -190,11 +196,8 @@ export function teamRoutes({ account, app, admin, store, h, Bad, text, date, pub
     res.status(204).end();
   }));
 
-  // ===== 구글 계정에 저장한 팀 =====
   app.get('/api/me/teams', h(async (req, res) => {
-    const who = account.current(req);
-    if (!who) throw new Bad('로그인 필요', 401);
-    const codes = (await store.accountCodes(who)).slice(-30).reverse();
+    const codes = (await account.codes(req)).filter((x) => !x.startsWith('contest:')).slice(0, 100);
     const teams = await Promise.all(codes.map(async (code) => {
       const found = await find(code);
       if (!found) return null; // 삭제된 모집 글이나 취소한 신청
@@ -204,12 +207,6 @@ export function teamRoutes({ account, app, admin, store, h, Bad, text, date, pub
       return { code, topic: post.topic, me: 'owner', state: state(post, requests), waiting: requests.filter((r) => r.status === 'waiting').length };
     }));
     res.set('Cache-Control', 'no-store').json({ teams: teams.filter(Boolean) });
-  }));
-  app.post('/api/me/teams', codeLimit, h(async (req, res) => {
-    if (!account.current(req)) throw new Bad('로그인 필요', 401);
-    await byCode(req);
-    if (!await account.keep(req, req.body.code.trim().toUpperCase())) throw new Bad('저장 실패. 잠시 후 다시 시도', 502);
-    res.status(204).end();
   }));
 
   // ===== 관리자 =====

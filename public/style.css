@@ -293,3 +293,15 @@ th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(-
   dl { grid-template-columns: 5.5rem 1fr; }
   dt, dd { padding-inline: .7rem; }
 }
+
+/* 내 신청 */
+.my-list { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: .6rem; }
+.my-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.25rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.my-list li > :last-child:not(:first-child) { flex: none; }
+.my-list small { display: block; margin-top: .2rem; color: var(--soft); }
+
+/* 교내대회 결과 */
+.result { margin: 1.5rem 0; padding: 1.25rem 1.5rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+.result h2 { margin: 0; }
+.result h3 { margin: 1.25rem 0 .5rem; }
+.names { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; margin: 0; padding: 0; list-style: none; }

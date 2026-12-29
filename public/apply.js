@@ -1,4 +1,5 @@
 import { api, applyBlock, backLink, day, dday, el, hostName } from './common.js';
+import { afterLogin } from './account.js';
 import { answerFields, partField, partOf, readAnswers, showPart } from './questions.js';
 
 const page = document.getElementById('page');
@@ -42,15 +43,17 @@ function render(c, today) {
     button.disabled = true; msg.textContent = '';
     try {
       const body = { student_no: f.get('student_no'), name: f.get('name'), members: f.get('members') ?? '', message: f.get('message') ?? '', agree: f.has('agree'), answers: readAnswers(questions, f) };
-      const { code } = await api(`/contests/${id}/apply`, { method: 'POST', body });
+      await api(`/contests/${id}/apply`, { method: 'POST', body });
       const done = el('section', { class: 'done', tabindex: -1 }, el('h2', {}, '신청 완료'),
-        el('p', {}, '신청 번호 꼭 적어 두기. 확인·취소할 때 필요, 다시 보기 불가'),
-        el('p', { class: 'code' }, code),
+        el('p', {}, '확인과 취소는 내 신청에서. 신청할 때 쓴 구글 계정으로 로그인'),
+        el('p', {}, el('a', { href: '/my' }, '내 신청 보기')),
         el('p', {}, el('a', { href: '/' }, '대회 목록 보기')));
       form.replaceWith(done); done.focus();
     } catch (err) { msg.textContent = err.message; button.disabled = false; }
   });
-  page.replaceChildren(backLink(), head, form);
+  const spot = el('div', {});
+  page.replaceChildren(backLink(), head, spot);
+  afterLogin(spot, '구글로 로그인하면 신청 가능. 확인과 취소는 같은 계정으로', () => spot.replaceWith(form));
 }
 
 try {

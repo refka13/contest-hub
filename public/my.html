@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>내 신청 확인</title>
+<title>내 신청 | 대회 게시판</title>
+<meta name="robots" content="noindex">
 <link rel="icon" href="/school.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,13 +15,8 @@
 <body>
 <header class="top"><a class="brand" href="/"><img src="/school.png" alt="" width="36" height="36">대회 게시판</a><nav><a href="/add">교내대회 추가하기</a></nav></header>
 <main class="narrow">
-<h1>내 신청 확인</h1>
-<p>신청할 때 받은 10자리 신청 번호 입력</p>
-<form id="lookup" class="form">
-  <label>신청 번호<input name="code" required maxlength="10" autocomplete="off" spellcheck="false"></label>
-  <button class="primary">확인하기</button>
-</form>
-<div id="result" role="status"></div>
+<h1>내 신청</h1>
+<div id="mine"></div>
 </main>
 <footer>학교 프로젝트로 학생이 만든 사이트. 교외대회 정보 출처: <a href="https://www.contestkorea.com" target="_blank" rel="noopener">콘테스트코리아</a>. 정확한 내용은 원문 확인. <a href="/privacy">개인정보 안내</a></footer>
 </body>

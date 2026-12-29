@@ -11,14 +11,14 @@ async function showLogin() {
   const button = (label, onclick) => el('button', { type: 'button', onclick }, label);
   const box = $('login-box');
   if (signed_in) {
-    $('login').replaceChildren(el('a', { href: '/team' }, '내 팀'), button('로그아웃', async () => {
+    $('login').replaceChildren(el('a', { href: '/my' }, '내 신청'), el('a', { href: '/team' }, '내 팀'), button('로그아웃', async () => {
       try { await api('/logout', { method: 'POST' }); await showLogin(); } catch (e) { alert(e.message); }
     }));
     return;
   }
   $('login').replaceChildren(button('로그인', () => {
     box.showModal(); // 창이 열린 뒤에 만들어야 구글 버튼 크기가 맞습니다.
-    box.replaceChildren(el('h2', {}, '로그인'), loginBox(client_id, '로그인하면 팀 번호를 안 적어 둬도 내 팀 보기 가능', async () => { box.close(); await showLogin(); }),
+    box.replaceChildren(el('h2', {}, '로그인'), loginBox(client_id, '대회 신청, 팀원 모집, 내 신청 확인에 사용', async () => { box.close(); await showLogin(); }),
       el('div', { class: 'actions' }, button('닫기', () => box.close())));
   }));
 }
@@ -96,6 +96,7 @@ function schoolSection(cs) {
   const box = section('교내', 'school', '', sorted(cs), true);
   box.firstChild.replaceWith(el('div', { class: 'group-row' }, box.firstChild.cloneNode(true), el('a', { class: 'add', href: '/add' }, '교내대회 추가하기')));
   if (!cs.length) box.lastChild.replaceWith(el('p', { class: 'empty' }, '올라온 교내대회 없음'));
+  box.append(el('p', {}, el('a', { href: '/results' }, '교내대회 수상자와 선정된 사람 보기')));
   return box;
 }
 
@@ -105,7 +106,7 @@ function teamSection() {
   return el('details', { class: 'team-line' },
     el('summary', {}, el('strong', {}, `팀원 모집 중 ${teams.length}팀`), el('span', { class: 'left' }, teams.length === 1 ? seats(teams[0]) : `모두 ${left}명 찾는 중`), el('span', { class: 'clip' }, teams.map((t) => t.topic).join(', '))),
     el('ul', { class: 'cards' }, ...teams.map((t) => teamCard(t, data.contests.find((c) => c.id === t.contest_id)?.title))),
-    el('p', {}, el('a', { href: '/team' }, '팀 번호로 내 팀 보기')));
+    el('p', {}, el('a', { href: '/team' }, '내 팀 보기')));
 }
 
 function render() {

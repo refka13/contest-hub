@@ -8,7 +8,7 @@ const count = (action) => {
   return v ? api(`/contests/${id}/visit`, { method: 'POST', body: { visitor: v, action } }).catch(() => {}) : null;
 };
 
-function render(c, today) {
+function render(c, today, canManage) {
   document.title = `${c.title} | 대회 게시판`;
   const school = c.kind === 'school';
   const block = school && applyBlock(c, today);
@@ -40,6 +40,7 @@ function render(c, today) {
     c.host && el('p', { class: 'muted' }, hostName(c)),
     intro && el('p', { class: 'intro pre' }, intro),
     poster(c, `${c.title} 포스터`),
+    c.has_results && el('p', {}, el('a', { class: 'button', href: `/results?id=${c.id}` }, '수상자와 선정된 사람 보기')),
     c.award && el('section', { class: 'certificate' }, el('h2', {}, '상'), el('p', { class: 'pre' }, awardLine(c))),
     el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
     el('section', { class: 'prepare' }, el('h2', {}, '준비할 것'),
@@ -52,8 +53,8 @@ function render(c, today) {
       el('a', { class: 'button primary', href: c.source_url, target: '_blank', rel: 'noopener', onclick: () => count('link') }, '콘테스트코리아에서 보고 신청하기')),
     school && (block ? el('p', { class: 'notice' }, block)
       : el('p', {}, el('a', { class: 'button primary apply-go', href: `/apply?id=${c.id}` }, '신청하기'))),
-    school && el('p', {}, el('a', { href: '/my' }, '이미 신청했다면 확인하거나 취소하기')),
-    c.can_manage && el('p', {}, el('a', { href: `/manage?id=${c.id}` }, '담당자: 신청자 보기')),
+    school && el('p', {}, el('a', { href: '/my' }, '내 신청 확인하거나 취소하기')),
+    canManage && el('p', {}, el('a', { href: `/manage?id=${c.id}` }, '담당자: 신청자 보기, 결과 쓰기')),
     el('p', { class: 'muted' }, `${c.viewers}명 조회`),
   ].flat().filter(Boolean));
 }
@@ -65,13 +66,13 @@ async function showTeams() {
   page.lastElementChild.before(el('section', { class: 'teams' },
     el('div', { class: 'group-row' }, el('h2', {}, '같이 나갈 팀원'), el('a', { class: 'add', href: `/recruit?id=${id}` }, '팀원 모집하기')),
     mine.length ? el('ul', { class: 'cards' }, ...mine.map((t) => teamCard(t))) : el('p', { class: 'muted' }, '아직 모집 글 없음. 주제가 있으면 먼저 모집하기'),
-    el('p', {}, el('a', { href: '/team' }, '팀 번호로 내 팀 보기'))));
+    el('p', {}, el('a', { href: '/team' }, '내 팀 보기'))));
 }
 
 try {
   await count('view');
-  const { contest, today } = await api(`/contests/${encodeURIComponent(id)}`);
-  render(contest, today);
+  const { contest, today, can_manage } = await api(`/contests/${encodeURIComponent(id)}`);
+  render(contest, today, can_manage);
   if (contest.ends_on >= today && (contest.kind !== 'school' || contest.is_team)) showTeams();
 } catch (e) {
   page.replaceChildren(backLink(), el('h1', {}, e.message));

@@ -1,5 +1,4 @@
-import { api, day, el } from './common.js';
-import { loginBox, me } from './account.js';
+import { day, el } from './common.js';
 
 // 팀원 모집 화면들이 함께 쓰는 조각입니다.
 export const REQUEST_STATUS = { waiting: '확인 전', accepted: '팀원', member: '팀원, 아이디어 열림', rejected: '거절', removed: '팀에서 뺌', left: '팀에서 나감' };
@@ -39,27 +38,8 @@ export const teamCard = (t, title) => el('li', {}, el('a', { href: `/join?id=${t
 // 주소를 눌러 볼 수 있게 합니다.
 export const linked = (text) => el('span', {}, ...text.split(/(https?:\/\/[^\s<>"']+)/).map((s, i) => (i % 2 ? el('a', { href: s, target: '_blank', rel: 'noopener noreferrer nofollow' }, s) : s)));
 
-export const copyButton = (code) => {
-  const button = el('button', { type: 'button', onclick: async () => {
-    try { await navigator.clipboard.writeText(code); button.textContent = '복사 완료'; } catch { button.textContent = '복사 실패. 직접 적어 두기'; }
-  } }, '번호 복사');
-  return button;
-};
-export const codeBox = (title, { code, saved }, ...notes) => {
-  const SAVED = '구글 계정에 저장 완료. 내 팀 보기에서 바로 열기 가능';
-  const keep = el('p', {}, saved ? SAVED : '팀 번호 꼭 적어 두기. 다시 보기 불가');
-  const login = el('div', {});
-  if (!saved) me().then(({ client_id, signed_in }) => {
-    if (!client_id || signed_in) return;
-    login.append(loginBox(client_id, '구글로 로그인하면 이 번호 자동 저장', async () => {
-      await api('/me/teams', { method: 'POST', body: { code } });
-      keep.textContent = SAVED; login.replaceChildren();
-    }));
-  });
-  return el('section', { class: 'done', tabindex: -1 }, el('h2', {}, title), keep,
-    el('p', { class: 'code' }, code), copyButton(code), ...notes.map((n) => el('p', {}, n)), login,
-    el('p', {}, el('a', { href: '/team' }, '내 팀 보기')));
-};
+export const doneBox = (title, ...notes) => el('section', { class: 'done', tabindex: -1 }, el('h2', {}, title), ...notes.map((n) => el('p', {}, n)),
+  el('p', {}, el('a', { href: '/team' }, '내 팀 보기')));
 // 제출 버튼과 오류 문구를 붙인 폼입니다.
 export function sendForm(label, children, send) {
   const msg = el('p', { class: 'error', role: 'alert' });

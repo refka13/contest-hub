@@ -1,7 +1,6 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { store } from './store.js';
 import { fetchExternal, todayKST } from './importer.js';
@@ -13,7 +12,7 @@ const csp = (style = '', more = '') => `default-src 'self'; style-src 'self' htt
 // 구글 로그인 버튼은 구글 주소와 버튼 모양(인라인 스타일)이 필요해서, 버튼이 있는 페이지에서만 허락합니다.
 const GSI = 'https://accounts.google.com/gsi/';
 const GOOGLE_CSP = csp(` 'unsafe-inline' ${GSI}style`, `; script-src 'self' ${GSI}client; frame-src ${GSI}; connect-src 'self' ${GSI}`);
-const GOOGLE_PAGE = /^\/((index|team|recruit|join)(\.html)?\/?)?$/i;
+const GOOGLE_PAGE = /^\/((index|team|recruit|join|add|apply|my|manage)(\.html)?\/?)?$/i;
 const app = express();
 app.set('trust proxy', process.env.RENDER ? 1 : false);
 app.disable('x-powered-by');
@@ -127,22 +126,9 @@ function schoolContest(b) {
   };
 }
 
-// 담당자 비밀번호는 원래 글자를 알 수 없게 바꿔서 저장합니다.
-const stretch = promisify(scrypt);
-async function managerHash(v) {
-  const password = typeof v === 'string' ? v : '';
-  if (!password) return '';
-  if (password.length < 8 || password.length > 72) throw new Bad('담당자 비밀번호는 8~72자 필요');
-  const salt = randomBytes(16);
-  return `${salt.toString('hex')}:${(await stretch(password, salt, 32)).toString('hex')}`;
-}
-async function managerOk(password, saved) {
-  if (typeof password !== 'string' || !password || password.length > 72 || !saved) return false;
-  const [salt, key] = saved.split(':').map((x) => Buffer.from(x, 'hex'));
-  return timingSafeEqual(await stretch(password, salt, 32), key);
-}
-// 화면으로 보내는 대회 정보에서는 비밀번호 값을 항상 뺍니다.
-const safe = ({ manage_hash, ...c }) => ({ ...c, can_manage: Boolean(manage_hash) });
+// 결과에 있는 이름은 결과 페이지에서만 보여 주고, 대회 정보에는 결과가 있는지만 넣습니다.
+const hasResults = (c) => Boolean(c.winners || c.selected);
+const safe = ({ manage_hash, ...c }) => c;
 
 const FILE_MAX = 3 * 1024 * 1024;
 function formFile(f) {
@@ -164,11 +150,11 @@ function posterFile(data) {
 }
 const version = (file) => createHash('sha256').update(file.data).digest('hex').slice(0, 12);
 // 파일 저장에 실패하면 파일 없는 대회가 남지 않게 되돌립니다.
-async function insertContest(body) {
+async function insertContest(body, req) {
   const [data, file, poster] = [schoolContest(body), formFile(body.file), posterFile(body.poster)];
-  const manage_hash = await managerHash(body.manage_password);
-  const row = await store.insert({ ...data, manage_hash, form_file: file?.name ?? '', poster: poster ? version(poster) : '' });
+  const row = await store.insert({ ...data, form_file: file?.name ?? '', poster: poster ? version(poster) : '' });
   try {
+    if (account.current(req)) await account.keep(req, `contest:${row.id}`);
     if (file) await store.saveFile(row.id, 'form', file);
     if (poster) await store.saveFile(row.id, 'poster', poster);
   } catch (e) { await store.remove(row.id); throw e; }
@@ -178,7 +164,7 @@ async function insertContest(body) {
 // ===== 학생 =====
 app.get('/healthz', (req, res) => res.json({ status: 'ok' }));
 
-const publicView = ({ linkers, fetched_at, source_id, created_at, ...c }) => safe(c);
+const publicView = ({ linkers, fetched_at, source_id, created_at, winners, selected, ...c }) => ({ ...safe(c), has_results: hasResults({ winners, selected }) });
 app.get('/api/contests', h(async (req, res) => {
   const rows = await store.list({ status: 'published', endsFrom: todayKST() });
   res.json({ today: todayKST(), contests: rows.map(publicView) });
@@ -190,7 +176,7 @@ async function published(id) {
   return c;
 }
 app.get('/api/contests/:id', h(async (req, res) => {
-  res.json({ today: todayKST(), contest: publicView(await published(req.params.id)) });
+  res.json({ today: todayKST(), contest: publicView(await published(req.params.id)), can_manage: await account.owns(req, `contest:${req.params.id}`) });
 }));
 
 app.get('/api/contests/:id/file', h(async (req, res) => {
@@ -219,15 +205,17 @@ app.post('/api/contests/:id/visit', h(async (req, res) => {
 const writeLimit = limit(1, 100);
 // 학생이 추가한 교내대회는 관리자가 공개하기 전까지 보이지 않습니다.
 app.post('/api/contests', limit(60, 60), h(async (req, res) => {
+  account.need(req);
   const waiting = (await store.list({ status: 'pending' })).filter((c) => c.kind === 'school');
   if (waiting.length >= 100) throw new Bad('확인 대기 중인 대회가 너무 많음. 나중에 다시 추가', 429);
   if ((req.body?.file || req.body?.poster) && waiting.filter((c) => c.form_file || c.poster).length >= 20) throw new Bad('확인 대기 중인 파일이 너무 많음. 파일과 포스터 없이 추가 가능', 429);
-  await insertContest({ ...req.body, status: 'pending' });
+  await insertContest({ ...req.body, status: 'pending' }, req);
   res.status(201).json({ ok: true });
 }));
 
 const CODE = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 app.post('/api/contests/:id/apply', writeLimit, h(async (req, res) => {
+  account.need(req);
   const c = await published(req.params.id);
   const today = todayKST();
   if (c.kind !== 'school') throw new Bad('교외대회는 공식 페이지에서 신청');
@@ -238,50 +226,90 @@ app.post('/api/contests/:id/apply', writeLimit, h(async (req, res) => {
   if (!/^\d{4,10}$/.test(student_no)) throw new Bad('학번은 숫자만 가능 (예: 20315)');
   if (b.agree !== true) throw new Bad('개인정보 이용 동의 필요');
   const code = Array.from({ length: 10 }, () => CODE[randomInt(CODE.length)]).join('');
+  const application = {
+    contest_id: c.id, student_no, code,
+    name: text(b.name, '이름', 20, true),
+    members: c.is_team ? text(b.members, '팀원', 200, true) : '',
+    message: text(b.message, '하고 싶은 말', 500),
+    answers: answerList(c.questions, b.answers),
+  };
+  await account.keep(req, code);
   try {
-    await store.apply({
-      contest_id: c.id, student_no, code,
-      name: text(b.name, '이름', 20, true),
-      members: c.is_team ? text(b.members, '팀원', 200, true) : '',
-      message: text(b.message, '하고 싶은 말', 500),
-      answers: answerList(c.questions, b.answers),
-    });
+    await store.apply(application);
   } catch (e) {
     if (e.code === 'DUPLICATE') throw new Bad('이미 신청한 학번', 409);
     if (e.code === 'FULL') throw new Bad('정원 마감', 409);
     throw e;
   }
-  res.status(201).json({ code });
+  res.status(201).json({ ok: true });
 }));
 
 const codeLimit = limit(15, 100, { skipSuccessfulRequests: true });
-async function byCode(req) {
-  const code = text(req.body?.code, '신청 번호', 20, true).toUpperCase();
-  const a = await store.findApplication(code);
-  if (!a) throw new Bad('신청 번호를 찾을 수 없음. 다시 확인 필요', 404);
-  return a;
-}
-app.post('/api/applications/lookup', codeLimit, h(async (req, res) => {
-  const a = await byCode(req);
-  const c = await store.get(a.contest_id);
-  res.json({ title: c.title, ends_on: c.ends_on, name: a.name, can_cancel: todayKST() <= c.ends_on });
+// ===== 내 신청과 내가 올린 대회 =====
+const private_ = (res) => res.set('Cache-Control', 'no-store');
+app.get('/api/me/activity', h(async (req, res) => {
+  const codes = (await account.codes(req)).slice(0, 100);
+  const today = todayKST();
+  const [applications, contests] = await Promise.all([
+    Promise.all(codes.filter((x) => !x.startsWith('contest:')).map(async (code) => {
+      const a = await store.findApplication(code);
+      if (!a) return null; // 취소한 신청이거나 팀 번호
+      const c = await store.get(a.contest_id);
+      return { code, contest_id: c.id, title: c.title, name: a.name, ends_on: c.ends_on, open: c.status === 'published', can_cancel: today <= c.ends_on };
+    })),
+    Promise.all(codes.filter((x) => x.startsWith('contest:')).map(async (x) => {
+      const c = await store.get(x.slice(8));
+      return c && { id: c.id, title: c.title, status: c.status, applicants: c.applicants };
+    })),
+  ]);
+  private_(res).json({ applications: applications.filter(Boolean), contests: contests.filter(Boolean) });
 }));
 app.post('/api/applications/cancel', codeLimit, h(async (req, res) => {
-  const a = await byCode(req);
+  account.need(req);
+  const code = text(req.body?.code, '신청', 20, true);
+  const a = await account.owns(req, code) ? await store.findApplication(code) : null;
+  if (!a) throw new Bad('신청을 찾을 수 없음', 404);
   const c = await store.get(a.contest_id);
   if (todayKST() > c.ends_on) throw new Bad('마감 후 취소 불가. 담당 선생님께 문의');
   await store.cancel(a.code);
   res.status(204).end();
 }));
 
-// ===== 대회 담당자 =====
-// 신청 번호는 취소할 때 쓰는 비밀 값이라 보여 주지 않습니다.
+// ===== 교내대회 결과 =====
+// 수상자와 선정된 사람은 누구나 볼 수 있어서 학번은 받지 않습니다.
+function resultData(b) {
+  const names = (v, label) => {
+    const s = text(v, label, 2000);
+    if (/(?<!\d)\d{5}(?!\d|원)/.test(s)) throw new Bad(`'${label}' 칸에 학번은 쓰지 않기. 모두에게 공개됨`);
+    return s;
+  };
+  const data = { winners: names(b?.winners, '수상 내역'), selected: names(b?.selected, '선정된 사람') };
+  if (hasResults(data) && b?.agree !== true) throw new Bad('이름 공개 확인 필요');
+  return data;
+}
+app.get('/api/results', h(async (req, res) => {
+  const rows = (await store.list({ status: 'published' })).filter((c) => c.kind === 'school' && hasResults(c)).reverse();
+  res.set('X-Robots-Tag', 'noindex').json({ results: rows.map((c) => ({ id: c.id, title: c.title, host: c.host, ends_on: c.ends_on, winners: c.winners ?? '', selected: c.selected ?? '' })) });
+}));
+
+// ===== 대회 담당자 (대회를 올린 구글 계정) =====
+// 신청 번호는 신청한 사람의 계정에만 쓰는 값이라 보내지 않습니다.
 const applicants = async (id) => (await store.applications(id)).map(({ code, ...a }) => a);
-const managerLimit = limit(15, 20, { skipSuccessfulRequests: true, requestWasSuccessful: (req, res) => res.statusCode !== 401 });
-app.post('/api/contests/:id/manage', managerLimit, h(async (req, res) => {
-  const c = await published(req.params.id);
-  if (!(await managerOk(req.body?.password, c.manage_hash))) throw new Bad('비밀번호 불일치', 401);
-  res.set('Cache-Control', 'no-store').json({ contest: publicView(c), applications: await applicants(c.id) });
+async function managed(req) {
+  account.need(req);
+  if (!await account.owns(req, `contest:${req.params.id}`)) throw new Bad('대회를 올린 구글 계정만 가능', 403);
+  const c = await store.get(req.params.id);
+  if (!c) throw new Bad('대회를 찾을 수 없음', 404);
+  return c;
+}
+app.get('/api/contests/:id/manage', h(async (req, res) => {
+  const c = await managed(req);
+  private_(res).json({ contest: safe(c), applications: await applicants(c.id) });
+}));
+app.put('/api/contests/:id/results', writeLimit, h(async (req, res) => {
+  const c = await managed(req);
+  await store.update(c.id, resultData(req.body));
+  res.status(204).end();
 }));
 
 // ===== 관리자 =====
@@ -297,23 +325,28 @@ admin.use((req, res, next) => {
 admin.param('id', (req, res, next, id) => (UUID.test(id) ? next() : next(new Bad('대회를 찾을 수 없음', 404))));
 
 admin.get('/contests', h(async (req, res) => res.json({ today: todayKST(), storage: store.name, contests: (await store.list()).map(safe) })));
-admin.post('/contests', h(async (req, res) => res.status(201).json(await insertContest(req.body ?? {}))));
+admin.post('/contests', h(async (req, res) => res.status(201).json(await insertContest(req.body ?? {}, req))));
 admin.put('/contests/:id', h(async (req, res) => {
   const c = await store.get(req.params.id);
   if (!c) throw new Bad('대회를 찾을 수 없음', 404);
   if (c.kind !== 'school') throw new Bad('교외대회는 공개 여부만 변경 가능');
   const b = req.body ?? {};
   const [data, file, poster] = [schoolContest(b), formFile(b.file), posterFile(b.poster)];
-  const manage_hash = await managerHash(b.manage_password) || (c.manage_hash ?? '');
   if (file) await store.saveFile(c.id, 'form', file);
   if (poster) await store.saveFile(c.id, 'poster', poster);
   await store.update(c.id, {
-    ...data, manage_hash,
+    ...data,
     form_file: file?.name ?? (b.remove_file === true ? '' : c.form_file ?? ''),
     poster: poster ? version(poster) : b.remove_poster === true ? '' : c.poster ?? '',
   });
   if (!file && b.remove_file === true) await store.removeFile(c.id, 'form');
   if (!poster && b.remove_poster === true) await store.removeFile(c.id, 'poster');
+  res.status(204).end();
+}));
+admin.put('/contests/:id/results', h(async (req, res) => {
+  const c = await store.get(req.params.id);
+  if (c?.kind !== 'school') throw new Bad('교내대회만 가능', 404);
+  await store.update(c.id, resultData(req.body));
   res.status(204).end();
 }));
 admin.get('/contests/:id/file/:slot(form|poster)', h(async (req, res) => {

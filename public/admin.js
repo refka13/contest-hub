@@ -1,6 +1,7 @@
 import { api, backLink, el, day, dday } from './common.js';
 import { applicantTable } from './applicants.js';
 import { REQUEST_STATUS, facts, teamFacts } from './teams.js';
+import { resultForm } from './resultform.js';
 import { contestFields, contestValues } from './fields.js';
 
 document.querySelector('main').prepend(backLink());
@@ -41,6 +42,7 @@ function row(c) {
     el('div', { class: 'actions' },
       school && el('button', { type: 'button', onclick: () => showApplicants(c) }, '신청자'),
       school && el('button', { type: 'button', onclick: () => openEditor(c) }, '수정'),
+      school && el('button', { type: 'button', onclick: () => openResults(c) }, '결과'),
       c.form_file && el('button', { type: 'button', onclick: () => openFile(c, 'form') }, '양식 파일'),
       c.poster && el('button', { type: 'button', onclick: () => openFile(c, 'poster') }, '포스터'),
       el('button', { type: 'button', onclick: () => setStatus([c.id], on ? 'hidden' : 'published') }, on ? '숨기기' : '공개하기'),
@@ -121,6 +123,13 @@ function openEditor(c = {}) {
     } catch (err) { msg.textContent = err.message; }
   };
   $('editor').showModal();
+}
+
+function openResults(c) {
+  $('applicants').replaceChildren(el('p', { class: 'muted' }, c.title),
+    resultForm(c, async (body) => { await call(`/contests/${c.id}/results`, { method: 'PUT', body }); await load(); }),
+    el('button', { type: 'button', onclick: () => $('applicants').close() }, '닫기'));
+  $('applicants').showModal();
 }
 
 const showApplicants = run(async (c) => {
