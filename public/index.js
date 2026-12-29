@@ -1,4 +1,4 @@
-import { api, el, day, dday, tag, shortTarget, subject } from './common.js';
+import { api, el, day, dday, tag, shortTarget, subject, awards, awardLine } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
@@ -13,7 +13,7 @@ function row(c) {
       el('span', { class: 'name' }, c.title),
       c.host && el('small', { class: 'host' }, `${c.kind === 'school' ? '담당' : '주최'} ${c.host}`),
       el('span', { class: 'fact' }, el('b', {}, '대상'), shortTarget(c) || '대회 페이지에서 확인'),
-      el('span', { class: 'fact' }, el('b', {}, '상'), el('span', { class: 'clip' }, c.award || (c.kind === 'school' ? '대회 페이지에서 확인' : '원문에서 확인'))),
+      el('span', { class: 'fact' }, el('b', {}, '상'), el('span', { class: 'clip' }, awardLine(c))),
       el('small', { class: 'seen' }, `${c.viewers}명이 봤어요`)),
     el('span', { class: 'when' }, el('strong', { class: urgent && 'urgent' }, label), el('small', {}, `${day(c.ends_on)}까지`))));
 }
@@ -41,6 +41,21 @@ function pick(contests) {
   return open[0]?.[1];
 }
 
+// 장관상 같은 큰 상이 있으면 그것만 상장 모양으로 크게 보여 줍니다. 없을 때만 다른 상을 씁니다.
+function pickCard(c) {
+  const { top, rest } = awards(c);
+  const [main = '상은 대회 페이지에서 확인', ...more] = top.length ? top : rest;
+  return el('a', { href: `/contest?id=${c.id}` },
+    el('span', { class: 'pick-info' },
+      el('strong', { class: 'pick-title' }, c.title),
+      c.host && el('span', { class: 'pick-host' }, `${c.kind === 'school' ? '담당' : '주최'} ${c.host}`),
+      el('span', { class: 'pick-facts' },
+        el('span', {}, el('b', {}, '대상'), shortTarget(c) || '대회 페이지에서 확인'),
+        el('span', {}, el('b', {}, '마감'), `${day(c.ends_on)} `, el('em', {}, dday(c, data.today)))),
+      el('span', { class: 'pick-go' }, '대회 자세히 보기')),
+    el('span', { class: 'pick-award' }, el('strong', {}, main), more.length > 0 && el('span', {}, more.join(', '))));
+}
+
 function render() {
   const word = $('search').value.trim().toLowerCase();
   const category = $('category').value;
@@ -65,11 +80,7 @@ $('search').addEventListener('input', render);
 try {
   data = await api('/contests');
   const best = pick(data.contests);
-  $('pick').replaceChildren(best ? el('a', { href: `/contest?id=${best.id}` },
-    el('strong', { class: 'pick-title' }, best.title),
-    el('span', { class: 'pick-award' }, best.award || '상은 대회 페이지에서 확인'),
-    el('span', {}, `대상 ${shortTarget(best) || '대회 페이지에서 확인'}`),
-    el('span', {}, `${dday(best, data.today)}, ${day(best.ends_on)}까지`)) : el('p', {}, '지금 접수 중인 대회가 없어요.'));
+  $('pick').replaceChildren(best ? pickCard(best) : el('p', {}, '지금 접수 중인 대회가 없어요.'));
   $('category').append(...[...new Set(data.contests.map((c) => c.category).filter(Boolean))].sort().map((c) => el('option', { value: c }, c)));
   render();
 } catch (e) { $('list').replaceChildren(el('p', { class: 'empty' }, e.message)); }

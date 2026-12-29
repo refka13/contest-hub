@@ -1,4 +1,4 @@
-import { api, el, day, dday, tag, visitor, subject } from './common.js';
+import { api, el, day, dday, tag, visitor, subject, awardLine } from './common.js';
 
 const page = document.getElementById('page');
 const id = new URLSearchParams(location.search).get('id') ?? '';
@@ -58,7 +58,7 @@ function render(c, today) {
     el('p', { class: 'meta' }, tag(c), el('strong', {}, dday(c, today)), subject(c.category)),
     el('h1', {}, c.title),
     c.host && el('p', { class: 'muted' }, `${school ? '담당' : '주최'} ${c.host}`),
-    c.award && el('section', { class: 'certificate' }, el('h2', {}, '상'), el('p', { class: 'pre' }, c.award)),
+    c.award && el('section', { class: 'certificate' }, el('h2', {}, '상'), el('p', { class: 'pre' }, awardLine(c))),
     el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
     lines('대회 소개', c.summary), lines('심사 기준', c.criteria),
     c.form_url && el('p', {}, el('a', { class: 'button', href: c.form_url, target: '_blank', rel: 'noopener' }, '양식 받기')),

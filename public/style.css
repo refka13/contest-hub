@@ -1,5 +1,5 @@
 :root {
-  --board: #24503f; --chalk: #f3f7ee; --yellow: #f7db6b; --rail: #a9754a;
+  --board: #24503f; --chalk: #f3f7ee; --yellow: #f7db6b;
   --page: #f3f6f4; --paper: #fff; --ink: #1c2b25; --soft: #566961; --line: #dfe7e2;
   --red: #b3261e; --blue: #1f5fa8;
 }
@@ -20,15 +20,23 @@ footer { color: var(--soft); font-size: .875rem; padding-block: 2.5rem; }
 .muted { color: var(--soft); }
 .pre { white-space: pre-line; margin: 0; }
 
-/* 칠판 */
-.board { background: var(--board); color: var(--chalk); font: 700 1.6rem/1.35 Gaegu, 'Malgun Gothic', sans-serif; border: 10px solid var(--rail); border-radius: 12px; padding: 1.5rem 2rem 1.75rem; }
-.board h1 { font: inherit; margin: 0 0 .5rem; }
+/* 추천 대회 */
+.board { background: var(--board); color: var(--chalk); border-radius: 16px; padding: 2rem 2.25rem 2.25rem; }
+.board h1 { font-size: 1rem; font-weight: 500; color: var(--yellow); margin: 0 0 .75rem; }
 .board p { margin: 0; }
-.board a { display: grid; gap: .3rem; text-decoration: none; }
-.board a:hover .pick-title { text-decoration: underline; }
-.pick-title { font-size: 2.6rem; line-height: 1.2; }
-.pick-award { color: var(--yellow); font-size: 1.9rem; }
-.board :focus-visible { outline-color: var(--yellow); }
+.board a { display: grid; grid-template-columns: 1fr 17rem; gap: 2.5rem; align-items: center; text-decoration: none; }
+.pick-info { display: grid; justify-items: start; }
+.pick-title { font-size: 1.9rem; line-height: 1.35; letter-spacing: -.02em; text-wrap: balance; }
+.pick-host { margin-top: .4rem; opacity: .8; }
+.pick-facts { display: flex; flex-wrap: wrap; gap: .3rem 1.75rem; margin-top: 1.25rem; }
+.pick-facts b { font-weight: 400; opacity: .8; margin-right: .6rem; }
+.pick-facts em { font-style: normal; font-weight: 700; color: var(--yellow); margin-left: .2rem; }
+.pick-go { margin-top: 1.5rem; padding: .6rem 1.25rem; border-radius: 99px; background: var(--chalk); color: var(--board); font-weight: 700; }
+.board a:hover .pick-go { background: var(--yellow); }
+.pick-award { display: grid; align-content: center; gap: .5rem; min-height: 11rem; padding: 1.5rem 1.25rem; background: #fffdf5; color: var(--ink); border: 6px double #b08a2e; outline: 8px solid #fffdf5; border-radius: 2px; text-align: center; }
+.pick-award strong { font-size: 1.75rem; line-height: 1.35; color: #7a5a0c; text-wrap: balance; }
+.pick-award span { color: var(--soft); font-size: .95rem; }
+.board :focus-visible { outline: 3px solid var(--yellow); outline-offset: 6px; border-radius: 4px; }
 
 /* 목록 */
 .filters { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.75rem; }
@@ -48,6 +56,7 @@ footer { color: var(--soft); font-size: .875rem; padding-block: 2.5rem; }
 .when .urgent { color: var(--red); }
 .name { font-weight: 700; font-size: 1.1rem; line-height: 1.4; }
 .host { margin-bottom: .5rem; }
+.big-award { display: inline-block; margin-right: .5rem; padding: 0 .5rem; border-radius: 4px; background: #fbeebc; color: #6b4e08; }
 .clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tag { font-size: .8rem; font-weight: 700; padding: .1rem .55rem; border-radius: 99px; border: 1px solid currentColor; }
 .tag.school { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
@@ -113,10 +122,13 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 
 @media (max-width: 40rem) {
-  .board { border-width: 7px; padding: 1rem 1.1rem 1.2rem; font-size: 1.35rem; }
-  .pick-title { font-size: 2rem; }
-  .pick-award { font-size: 1.5rem; }
+  .board { padding: 1.4rem 1.25rem 1.6rem; }
+  .board a { grid-template-columns: 1fr; gap: 1.75rem; }
+  .pick-title { font-size: 1.45rem; }
+  .pick-award { min-height: 0; margin: 0 8px 8px; padding: 1.1rem 1rem; }
+  .pick-award strong { font-size: 1.4rem; }
   .rows li > a { gap: .75rem; padding: 1rem; }
+  .clip { -webkit-line-clamp: 4; }
   .when strong { font-size: 1.1rem; }
   .when small { font-size: .78rem; }
   dl { grid-template-columns: 5.5rem 1fr; }

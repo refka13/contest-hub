@@ -40,6 +40,19 @@ export function shortTarget(c) {
   return [pupils.length && `${pupils.join('·')}등학생`.replace(/^중등학생$/, '중학생').replace(/중등학생$/, '중학생'),
     has('대학생') && '대학생', has('일반인') && '일반인'].filter(Boolean).join(', ') || c.target;
 }
+// 상을 큰 상(대통령상, 국무총리상, 장관상)과 나머지로 나눕니다. 교외대회의 상품(기프티콘, 숙박권 등)은 뺍니다.
+const GOODS = /^상품$|상품권|기프티콘|숙박권|이용권/;
+export function awards(c) {
+  const text = c.kind === 'school' ? c.award : c.award.replace(/상품\([^)]*\)/g, '');
+  const parts = text.split(', ').map((p) => p.trim()).filter((p) => p && (c.kind === 'school' || !GOODS.test(p)));
+  const big = (p) => /대통령상|총리상|장관상/.test(p) && p.length <= 30;
+  return { top: parts.filter(big), rest: parts.filter((p) => !big(p)) };
+}
+export function awardLine(c) {
+  const { top, rest } = awards(c);
+  if (!top.length && !rest.length) return c.kind === 'school' ? '대회 페이지에서 확인' : '원문에서 확인';
+  return el('span', {}, ...top.map((t) => el('strong', { class: 'big-award' }, t)), rest.join(', '));
+}
 export const kindName = (c) => (c.kind === 'school' ? '교내' : '교외');
 // 분야마다 색을 다르게 합니다. 목록에 없는 분야(교내대회에서 직접 적은 것)는 기본색입니다.
 const SUBJECT = [[/문학|글쓰기|국어|독서/, 'words'], [/과학|수학|IT|코딩|영어|학문/, 'science'], [/아이디어|창업|발명/, 'idea']];
