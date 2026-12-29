@@ -57,5 +57,5 @@ try {
   const { contest, today } = await api(`/contests/${encodeURIComponent(id)}`);
   render(contest, today);
 } catch (e) {
-  page.replaceChildren(el('h1', {}, e.message), el('p', {}, el('a', { href: '/' }, '대회 목록 보기')));
+  page.replaceChildren(backLink(), el('h1', {}, e.message));
 }

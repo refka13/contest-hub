@@ -1,6 +1,7 @@
-import { api, el } from './common.js';
+import { api, backLink, el } from './common.js';
 import { REQUEST_STATUS, facts, teamFacts } from './teams.js';
 
+document.querySelector('main').prepend(backLink());
 const form = document.getElementById('lookup');
 const result = document.getElementById('result');
 const time = (t) => new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });

@@ -1,5 +1,6 @@
-import { api, el, day } from './common.js';
+import { api, backLink, el, day } from './common.js';
 
+document.querySelector('main').prepend(backLink());
 const form = document.getElementById('lookup');
 const result = document.getElementById('result');
 form.addEventListener('submit', async (e) => {

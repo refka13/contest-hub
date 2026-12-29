@@ -74,5 +74,5 @@ try {
   render(contest, today);
   if (contest.ends_on >= today && (contest.kind !== 'school' || contest.is_team)) showTeams();
 } catch (e) {
-  page.replaceChildren(el('h1', {}, e.message), el('p', {}, el('a', { href: '/' }, '대회 목록 보기')));
+  page.replaceChildren(backLink(), el('h1', {}, e.message));
 }

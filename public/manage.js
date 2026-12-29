@@ -34,5 +34,5 @@ try {
   if (contest.can_manage) login(contest);
   else page.replaceChildren(backLink(), el('p', { class: 'notice' }, '담당자 비밀번호가 없는 대회. 관리자에게 문의'));
 } catch (e) {
-  page.replaceChildren(el('h1', {}, e.message), el('p', {}, el('a', { href: '/' }, '대회 목록 보기')));
+  page.replaceChildren(backLink(), el('h1', {}, e.message));
 }

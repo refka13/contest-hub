@@ -33,7 +33,7 @@ export const teamCard = (t, title) => el('li', {}, el('a', { href: `/join?id=${t
   el('span', { class: 'name' }, t.topic),
   title && el('small', { class: 'host' }, title),
   el('small', { class: 'host' }, t.pace_note),
-  el('small', { class: 'seen' }, `${t.grade}학년이 모집, ${t.interested}명 관심`)));
+  el('small', { class: 'seen' }, `${t.grade}학년이 모집, ${t.viewers}명 조회`)));
 
 export const codeBox = (title, code, ...notes) => {
   const box = el('section', { class: 'done', tabindex: -1 }, el('h2', {}, title),

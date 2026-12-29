@@ -1,8 +1,9 @@
-import { api, el, day, dday } from './common.js';
+import { api, backLink, el, day, dday } from './common.js';
 import { applicantTable } from './applicants.js';
 import { REQUEST_STATUS, facts, teamFacts } from './teams.js';
 import { contestFields, contestValues } from './fields.js';
 
+document.querySelector('main').prepend(backLink());
 const $ = (id) => document.getElementById(id);
 let key = sessionStorage.getItem('admin') ?? '';
 let data = { today: '', contests: [] };

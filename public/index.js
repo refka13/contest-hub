@@ -10,10 +10,11 @@ let teams = []; // 지금 모집 중인 팀
 function card(c, mixed) {
   const label = dday(c, data.today);
   const urgent = label === '오늘 마감' || /^D-[1-3]$/.test(label);
+  const recruiting = teams.filter((t) => t.contest_id === c.id).length;
   return el('li', {}, el('a', { href: `/contest?id=${c.id}` },
     poster(c, ''),
     el('span', { class: 'when' }, el('strong', { class: urgent && 'urgent' }, label), el('small', {}, `${day(c.ends_on)}까지`)),
-    mixed && el('span', { class: 'labels' }, subject(c.category)),
+    (mixed || recruiting > 0) && el('span', { class: 'labels' }, mixed && subject(c.category), recruiting > 0 && el('span', { class: 'subject recruiting' }, '팀원 모집 중')),
     el('span', { class: 'name' }, c.title),
     c.host && el('small', { class: 'host' }, hostName(c)),
     el('span', { class: 'facts' },
@@ -77,9 +78,12 @@ function schoolSection(cs) {
   return box;
 }
 
+// 대회 목록을 가리지 않도록 한 줄로 접어 두고, 누르면 펼칩니다.
 function teamSection() {
-  return el('section', {}, el('div', { class: 'group-row' }, el('h2', { class: 'group school' }, '팀원 모집', el('small', {}, `${teams.length}개`)), el('a', { class: 'add', href: '/team' }, '내 팀 보기')),
-    el('ul', { class: 'cards' }, ...teams.map((t) => teamCard(t, data.contests.find((c) => c.id === t.contest_id)?.title))));
+  return el('details', { class: 'team-line' },
+    el('summary', {}, el('strong', {}, `팀원 모집 중 ${teams.length}팀`), el('span', { class: 'clip' }, teams.map((t) => t.topic).join(', '))),
+    el('ul', { class: 'cards' }, ...teams.map((t) => teamCard(t, data.contests.find((c) => c.id === t.contest_id)?.title))),
+    el('p', {}, el('a', { href: '/team' }, '팀 번호로 내 팀 보기')));
 }
 
 function render() {

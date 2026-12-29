@@ -4,36 +4,13 @@ import { GRADES, area, choices, codeBox, field, sendForm, teamFacts, who } from 
 const page = document.getElementById('page');
 const id = new URLSearchParams(location.search).get('id') ?? '';
 
-// 누른 글을 이 브라우저에 기억해 두고, 다시 누르면 취소합니다.
-function interestButton(t) {
-  const key = `interest-${t.id}`;
-  let on = false;
-  try { on = localStorage.getItem(key) === '1'; } catch { /* 저장이 막힌 브라우저 */ }
-  const count = el('p', { role: 'status' });
-  const button = el('button', { type: 'button' });
-  const draw = (n) => {
-    count.textContent = n ? `현재 ${n}명이 관심 중` : '아직 관심 없음. 첫 번째로 누르기';
-    button.textContent = on ? '관심 취소' : '관심 있음'; button.setAttribute('aria-pressed', on);
-  };
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    try {
-      const { interested } = await api(`/teams/${t.id}/interest`, { method: 'POST', body: { visitor: visitor(), on: !on } });
-      on = !on; draw(interested);
-      try { if (on) localStorage.setItem(key, '1'); else localStorage.removeItem(key); } catch { /* 저장이 막힌 브라우저 */ }
-    } catch (e) { count.textContent = e.message; }
-    button.disabled = false;
-  });
-  draw(t.interested);
-  return [count, button];
-}
-
 function render(t, contest) {
   document.title = `${t.topic} | 팀원 모집`;
   const head = [backLink(), el('section', { class: 'form-card form-head' }, el('h1', {}, t.topic),
     el('p', {}, el('a', { href: `/contest?id=${contest.id}` }, contest.title))), teamFacts(t),
   el('section', { class: 'form-card form-notice' }, el('h2', {}, '모집 공지'), el('p', { class: 'pre' }, t.notice))];
-  if (t.state !== '모집 중') { page.replaceChildren(...head, el('p', { class: 'notice' }, t.state)); return; }
+  const seen = el('p', { class: 'muted' }, `${t.viewers}명 조회`);
+  if (t.state !== '모집 중') { page.replaceChildren(...head, el('p', { class: 'notice' }, t.state), seen); return; }
   const form = sendForm('신청하기', [
     el('div', { class: 'form-part' }, el('h2', {}, '같이 할래요'), el('p', { class: 'muted' }, '모집한 사람에게 학년과 퀘스트만 먼저 보임. 이름과 학번은 받아준 뒤에 보임')),
     choices('내 학년', 'grade', GRADES.filter((n) => t.grades.includes(n)).map((n) => [n, `${n}학년`])),
@@ -46,14 +23,14 @@ function render(t, contest) {
     const { code } = await api(`/teams/${id}/join`, { method: 'POST', body });
     return codeBox('신청 완료', code, '알림은 안 가니 내 팀 보기에서 결과 확인');
   });
-  const [count, like] = interestButton(t);
   const write = el('button', { type: 'button', class: 'primary', onclick: () => { form.hidden = false; write.hidden = true; form.scrollIntoView({ behavior: 'smooth' }); form.querySelector('input').focus({ preventScroll: true }); } }, '신청서 쓰기');
   form.hidden = true;
-  page.replaceChildren(...head, el('section', { class: 'interest' }, count, el('div', { class: 'actions' }, like, write),
-    el('p', { class: 'muted note' }, '관심은 이름 없이 숫자만 보임. 신청은 퀘스트 하나만 하면 끝')), form);
+  page.replaceChildren(...head, write, form, seen);
 }
 
 try {
+  // 조회수를 못 세도 글은 그대로 보입니다.
+  await api(`/teams/${encodeURIComponent(id)}/visit`, { method: 'POST', body: { visitor: visitor() } }).catch(() => {});
   const { team, contest } = await api(`/teams/${encodeURIComponent(id)}`);
   render(team, contest);
 } catch (e) { page.replaceChildren(backLink(), el('h1', {}, e.message)); }

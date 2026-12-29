@@ -29,18 +29,19 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
   const grade = (v) => { if (![1, 2, 3].includes(v)) throw new Bad('학년 선택 필요'); return v; };
   const studentNo = (v) => { const s = text(v, '학번', 10, true); if (!/^\d{4,10}$/.test(s)) throw new Bad('학번은 숫자만 가능 (예: 20315)'); return s; };
   const accepted = (requests) => requests.filter((r) => ['accepted', 'member'].includes(r.status));
-  const interest = async (id) => (await store.teamInterests([id]))[0]?.n ?? 0;
+  // 모집 글을 본 브라우저 수. 저장하는 표 이름은 team_interests입니다.
+  const views = async (id) => (await store.teamInterests([id]))[0]?.n ?? 0;
   const group = async (posts) => {
     const ids = posts.map((p) => p.id);
-    const [all, likes] = ids.length ? await Promise.all([store.teamRequests(ids), store.teamInterests(ids)]) : [[], []];
-    return posts.map((p) => [p, all.filter((r) => r.post_id === p.id), likes.find((l) => l.post_id === p.id)?.n ?? 0]);
+    const [all, seen] = ids.length ? await Promise.all([store.teamRequests(ids), store.teamInterests(ids)]) : [[], []];
+    return posts.map((p) => [p, all.filter((r) => r.post_id === p.id), seen.find((l) => l.post_id === p.id)?.n ?? 0]);
   };
   const state = (p, requests) => (p.status === 'pending' ? '관리자 확인 중' : p.status === 'hidden' ? '숨김'
     : accepted(requests).length >= p.size ? '모집 완료' : p.closed || p.until < todayKST() ? '모집 마감' : '모집 중');
   // 여기 적은 것만 밖으로 나갑니다. 아이디어, 팀 공지, 이름, 학번은 넣지 않습니다.
-  const open = (p, requests, interested) => ({
+  const open = (p, requests, viewers) => ({
     id: p.id, contest_id: p.contest_id, topic: p.topic, notice: p.notice, pace: p.pace, pace_note: p.pace_note, quest: p.quest, grade: p.grade, grades: p.grades,
-    owner_done: p.owner_done, interested,
+    owner_done: p.owner_done, viewers,
     size: p.size, until: p.until, joined: accepted(requests).length, state: state(p, requests),
   });
   const team = (req) => { if (!UUID.test(req.params.team)) throw new Bad('모집 글을 찾을 수 없음', 404); return req.params.team; };
@@ -57,16 +58,16 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
   }));
   app.get('/api/teams/:team', h(async (req, res) => {
     const [p, c, requests] = await publicPost(req);
-    res.json({ team: open(p, requests, await interest(p.id)), contest: { id: c.id, title: c.title } });
+    res.json({ team: open(p, requests, await views(p.id)), contest: { id: c.id, title: c.title } });
   }));
 
-  // 이름 없이 누르는 관심 표시. 같은 브라우저는 한 번만 셉니다.
-  app.post('/api/teams/:team/interest', codeLimit, h(async (req, res) => {
-    const [p] = await publicPost(req);
-    const { visitor, on } = req.body ?? {};
+  // 같은 브라우저는 한 번만 셉니다.
+  app.post('/api/teams/:team/visit', h(async (req, res) => {
+    const { visitor } = req.body ?? {};
     if (typeof visitor !== 'string' || !UUID.test(visitor)) throw new Bad('잘못된 요청');
-    await store.setTeamInterest(p.id, visitor, on === true);
-    res.json({ interested: await interest(p.id) });
+    const [p] = await publicPost(req);
+    await store.setTeamInterest(p.id, visitor.toLowerCase(), true);
+    res.status(204).end();
   }));
 
   // ===== 모집 글 쓰기 =====
@@ -136,7 +137,7 @@ export function teamRoutes({ app, admin, store, h, Bad, text, date, published, t
   async function view(req) {
     const { post, request } = await byCode(req);
     const requests = await store.teamRequests([post.id]);
-    const base = { team: open(post, requests, await interest(post.id)), contest: { id: post.contest_id, title: (await store.get(post.contest_id)).title } };
+    const base = { team: open(post, requests, await views(post.id)), contest: { id: post.contest_id, title: (await store.get(post.contest_id)).title } };
     if (!request) {
       return { ...base, me: 'owner', idea: post.idea, team_notice: post.team_notice, closed: post.closed, written_at: post.created_at,
         // 친한 사람만 골라 받지 않도록, 받기 전에는 이름과 학번을 보내지 않습니다.
