@@ -159,6 +159,11 @@ html { scroll-behavior: smooth; }
 .team-line summary .clip { display: block; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--soft); }
 .team-line summary::after { content: '펼치기'; flex: none; font-size: .9rem; color: var(--soft); }
 .team-line[open] summary::after { content: '접기'; }
+@media (max-width: 40rem) {
+  .team-line summary { flex-wrap: wrap; gap: .1rem .75rem; }
+  .team-line summary::after { margin-left: auto; }
+  .team-line summary .clip { order: 1; flex: 0 0 100%; }
+}
 .team-line > .cards, .team-line > p { margin: .3rem 1rem 1rem; }
 .subject.recruiting { background: var(--yellow); color: var(--ink); }
 .form .part-list .part { font-weight: 400; }

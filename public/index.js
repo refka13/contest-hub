@@ -1,4 +1,4 @@
-import { teamCard } from './teams.js';
+import { seats, teamCard } from './teams.js';
 import { loginBox, me } from './account.js';
 import { api, el, day, dday, subject, awards, awardLine, hostName, daysLeft, poster } from './common.js';
 
@@ -103,7 +103,7 @@ function schoolSection(cs) {
 function teamSection() {
   const left = teams.reduce((n, t) => n + t.size - t.joined, 0);
   return el('details', { class: 'team-line' },
-    el('summary', {}, el('strong', {}, `팀원 모집 중 ${teams.length}팀`), el('span', { class: 'left' }, `${left}명 남음`), el('span', { class: 'clip' }, teams.map((t) => t.topic).join(', '))),
+    el('summary', {}, el('strong', {}, `팀원 모집 중 ${teams.length}팀`), el('span', { class: 'left' }, teams.length === 1 ? seats(teams[0]) : `모두 ${left}명 찾는 중`), el('span', { class: 'clip' }, teams.map((t) => t.topic).join(', '))),
     el('ul', { class: 'cards' }, ...teams.map((t) => teamCard(t, data.contests.find((c) => c.id === t.contest_id)?.title))),
     el('p', {}, el('a', { href: '/team' }, '팀 번호로 내 팀 보기')));
 }

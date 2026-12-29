@@ -6,6 +6,9 @@ export const REQUEST_STATUS = { waiting: '확인 전', accepted: '팀원', membe
 export const GRADES = [1, 2, 3];
 export const gradesText = (t) => (t.grades.length === 3 ? '전 학년' : `${t.grades.join('·')}학년만`);
 
+// 모집한 사람까지 합친 팀 인원 중 몇 명을 더 찾는지 씁니다.
+export const seats = (t) => (t.joined >= t.size ? `${t.size + 1}명 다 모임` : `${t.size + 1}명 중 ${t.size - t.joined}명 찾는 중`);
+
 export const must = () => el('span', { class: 'must' }, ' 필수');
 export const field = (label, input, note, required = true) => el('label', { class: 'form-card' },
   el('span', {}, label, required && must()), note && el('span', { class: 'muted note' }, note), input);
@@ -23,11 +26,11 @@ export const who = () => [
 export const facts = (rows) => el('dl', {}, ...rows.filter(([, v]) => v).flatMap(([k, v]) => [el('dt', {}, k), el('dd', { class: 'pre' }, v)]));
 export const teamFacts = (t) => facts([
   ['모집 학년', gradesText(t)], ['쓴 사람', `${t.grade}학년`], ['입장 퀘스트', t.quest], ['미리 해둔 것', t.owner_done],
-  ['인원', `${t.size}명 구함, ${t.joined}명 참가`], ['모집 마감', `${day(t.until)}까지`]]);
+  ['인원', `${seats(t)} (모집한 사람 포함)`], ['모집 마감', `${day(t.until)}까지`]]);
 
 // 모집 글 카드. 대회 페이지와 첫 화면에서 씁니다.
 export const teamCard = (t, title) => el('li', {}, el('a', { href: `/join?id=${t.id}` },
-  el('span', { class: 'when' }, el('strong', { class: t.state !== '모집 중' && 'off' }, t.state === '모집 중' ? `${t.size - t.joined}명 구함` : t.state), el('small', {}, `${day(t.until)}까지`)),
+  el('span', { class: 'when' }, el('strong', { class: t.state !== '모집 중' && 'off' }, t.state === '모집 중' ? seats(t) : t.state), el('small', {}, `${day(t.until)}까지`)),
   el('span', { class: 'labels' }, el('span', { class: 'subject' }, gradesText(t))),
   el('span', { class: 'name' }, t.topic),
   title && el('small', { class: 'host' }, title),
