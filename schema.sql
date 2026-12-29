@@ -75,3 +75,12 @@ alter table public.contest_applications enable row level security;
 alter table public.contest_visits enable row level security;
 revoke all on public.contests, public.contest_applications, public.contest_visits, public.contest_counts from anon, authenticated;
 grant all on public.contests, public.contest_applications, public.contest_visits, public.contest_counts to service_role;
+
+-- contest-store 함수가 연결을 허락한 서버의 비밀값 해시입니다. STORE_SECRET을 바꾸면 이 행을 지우세요.
+create table if not exists public.contest_store_auth (
+  id int primary key check (id = 1),
+  secret_hash text not null
+);
+alter table public.contest_store_auth enable row level security;
+revoke all on public.contest_store_auth from anon, authenticated;
+grant all on public.contest_store_auth to service_role;

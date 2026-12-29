@@ -7,4 +7,4 @@
 2. `.env.example`을 `.env`로 복사하고 `ADMIN_PASSWORD`를 정합니다.
 3. `npm start` 후 http://localhost:3100 (관리자: /admin)
 
-Supabase를 쓰려면 `schema.sql`을 실행하고 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`를 넣습니다. 비워 두면 `data/db.json`에 저장합니다.
+Supabase를 쓰려면 `schema.sql`을 실행하고 `supabase/functions/contest-store`를 JWT 확인 없이 배포한 뒤 `SUPABASE_URL`, `STORE_SECRET`(무작위 32자 이상)을 넣습니다. 비워 두면 `data/db.json`에 저장합니다.

@@ -1,7 +1,6 @@
 // 저장소: Supabase 설정이 있으면 Supabase, 없으면 data/db.json 파일을 씁니다.
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { createClient } from '@supabase/supabase-js';
 
 export class StoreError extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -95,66 +94,28 @@ function fileStore() {
   };
 }
 
-function supabaseStore(url, key) {
-  const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const ok = ({ data, error }) => { if (error) throw error; return data; };
-  const contests = () => sb.from('contests');
-  const apps = () => sb.from('contest_applications');
-  const addCounts = async (rows) => {
-    if (!rows.length) return rows;
-    const counts = new Map();
-    // 주소가 너무 길어지지 않게 나눠서 조회합니다.
-    for (let i = 0; i < rows.length; i += 100) {
-      const ids = rows.slice(i, i + 100).map((r) => r.id);
-      for (const c of ok(await sb.from('contest_counts').select('*').in('contest_id', ids))) counts.set(c.contest_id, c);
-    }
-    return rows.map((r) => {
-      const { viewers = 0, linkers = 0, applicants = 0 } = counts.get(r.id) ?? {};
-      return { ...r, viewers, linkers, applicants };
+// DB 작업은 Supabase 안의 contest-store 함수가 대신합니다. 그래서 이 서버에는 Supabase 키가 없습니다.
+function remoteStore(url, secret) {
+  const call = (method) => async (...args) => {
+    const res = await fetch(`${url}/functions/v1/contest-store`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-store-secret': secret },
+      body: JSON.stringify({ method, args }), signal: AbortSignal.timeout(20_000),
     });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) return body.data;
+    if (res.status === 409) throw new StoreError(body.code);
+    throw new Error(`contest-store ${method} 실패: ${res.status} ${body.code ?? ''}`);
   };
-  return {
-    name: 'supabase',
-    async list({ status, endsFrom } = {}) {
-      let q = contests().select('*').order('ends_on');
-      if (status) q = q.eq('status', status);
-      if (endsFrom) q = q.gte('ends_on', endsFrom);
-      return addCounts(ok(await q));
-    },
-    async get(id) {
-      const row = ok(await contests().select('*').eq('id', id).maybeSingle());
-      return row ? (await addCounts([row]))[0] : null;
-    },
-    async insert(data) { return ok(await contests().insert(data).select().single()); },
-    async update(id, data) { return ok(await contests().update(data).eq('id', id).select('id')).length > 0; },
-    async setStatus(ids, status) {
-      for (let i = 0; i < ids.length; i += 100) ok(await contests().update({ status }).in('id', ids.slice(i, i + 100)));
-    },
-    async remove(id) { ok(await contests().delete().eq('id', id)); },
-    // status를 보내지 않으므로 새 대회는 pending, 기존 대회는 원래 상태를 유지합니다.
-    async upsertExternal(rows) { ok(await contests().upsert(rows, { onConflict: 'source_id' })); },
-    async addVisit(contest_id, visitor, action) {
-      ok(await sb.from('contest_visits').upsert({ contest_id, visitor, action },
-        { onConflict: 'contest_id,visitor,action', ignoreDuplicates: true }));
-    },
-    async apply(data) {
-      const { error } = await apps().insert(data);
-      if (error?.code === '23505') throw new StoreError('DUPLICATE');
-      if (error?.message?.includes('CONTEST_FULL')) throw new StoreError('FULL');
-      if (error) throw error;
-    },
-    async applications(contest_id) { return ok(await apps().select('*').eq('contest_id', contest_id).order('created_at')); },
-    async findApplication(code) { return ok(await apps().select('*').eq('code', code).maybeSingle()); },
-    async cancel(code) { ok(await apps().delete().eq('code', code)); },
-  };
+  const methods = ['list', 'get', 'insert', 'update', 'setStatus', 'remove', 'upsertExternal', 'addVisit',
+    'apply', 'applications', 'findApplication', 'cancel'];
+  return { name: 'supabase', ...Object.fromEntries(methods.map((m) => [m, call(m)])) };
 }
 
-const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
-if (Boolean(SUPABASE_URL) !== Boolean(SUPABASE_SERVICE_ROLE_KEY)) {
-  throw new Error('SUPABASE_URL과 SUPABASE_SERVICE_ROLE_KEY를 둘 다 넣거나 둘 다 비워 주세요.');
+const { SUPABASE_URL, STORE_SECRET } = process.env;
+if (Boolean(SUPABASE_URL) !== Boolean(STORE_SECRET)) {
+  throw new Error('SUPABASE_URL과 STORE_SECRET을 둘 다 넣거나 둘 다 비워 주세요.');
 }
-// 잘못된 키로 요청하면 오류 기록에 키가 그대로 찍히므로, 값은 보여주지 않고 미리 막습니다.
-if (SUPABASE_SERVICE_ROLE_KEY && !/^(sb_secret_|eyJ)[\w.-]+$/.test(SUPABASE_SERVICE_ROLE_KEY)) {
-  throw new Error('SUPABASE_SERVICE_ROLE_KEY 형식이 잘못됐어요. sb_secret_ 또는 eyJ로 시작하는 키 전체를 줄바꿈 없이 넣어 주세요.');
+if (STORE_SECRET && !/^[\x21-\x7e]{32,}$/.test(STORE_SECRET)) {
+  throw new Error('STORE_SECRET은 영문, 숫자, 기호로 32자 이상이어야 해요.');
 }
-export const store = SUPABASE_URL ? supabaseStore(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) : fileStore();
+export const store = SUPABASE_URL ? remoteStore(SUPABASE_URL, STORE_SECRET) : fileStore();
