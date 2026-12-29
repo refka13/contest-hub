@@ -1,4 +1,4 @@
-import { api, el, day, dday, tag, subject, awards, awardLine, hostName, daysLeft } from './common.js';
+import { api, el, day, dday, subject, awards, awardLine, hostName, daysLeft } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 let data = { today: '', contests: [] };
@@ -12,7 +12,7 @@ function card(c, mixed) {
   const school = c.kind === 'school';
   return el('li', {}, el('a', { href: `/contest?id=${c.id}` },
     el('span', { class: 'when' }, el('strong', { class: urgent && 'urgent' }, label), el('small', {}, `${day(c.ends_on)}까지`)),
-    (school || mixed) && el('span', { class: 'labels' }, school && tag(c), mixed && subject(c.category)),
+    mixed && el('span', { class: 'labels' }, subject(c.category)),
     el('span', { class: 'name' }, c.title),
     c.host && el('small', { class: 'host' }, hostName(c)),
     el('span', { class: 'facts' },
@@ -21,12 +21,11 @@ function card(c, mixed) {
     el('small', { class: 'seen' }, `${c.viewers}명 조회`)));
 }
 
-// 과목별로 묶습니다. 교내대회가 있는 과목이 먼저, 그다음은 대회가 많은 순서입니다.
+// 교외대회를 과목별로 묶습니다. 대회가 많은 과목이 먼저입니다.
 function groups(contests) {
   const map = Map.groupBy ? Map.groupBy(contests, (c) => c.category || '기타')
     : contests.reduce((m, c) => m.set(c.category || '기타', [...(m.get(c.category || '기타') ?? []), c]), new Map());
-  const school = (cs) => cs.some((c) => c.kind === 'school');
-  return [...map].sort(([, a], [, b]) => school(b) - school(a) || b.length - a.length);
+  return [...map].sort(([, a], [, b]) => b.length - a.length);
 }
 
 // 지금 신청할 수 있는 대회 중 상이 가장 큰 하나를 고릅니다.
@@ -77,9 +76,11 @@ function render() {
   const shown = data.contests.filter((c) => (!kind || c.kind === kind) && (!category || c.category === category)
     && (!word || `${c.title} ${c.host}`.toLowerCase().includes(word)));
   $('count').textContent = shown.length ? `대회 ${shown.length}개, 곧 마감 먼저, 나머지는 추천순` : '';
-  const later = shown.filter((c) => daysLeft(c.ends_on, data.today) >= LATER);
-  const soon = shown.filter((c) => !later.includes(c));
+  const school = shown.filter((c) => c.kind === 'school'); // 교내대회는 과목과 상관없이 맨 위에 한 칸으로 모읍니다.
+  const later = shown.filter((c) => c.kind !== 'school' && daysLeft(c.ends_on, data.today) >= LATER);
+  const soon = shown.filter((c) => c.kind !== 'school' && !later.includes(c));
   $('list').replaceChildren(...(shown.length ? [
+    ...(school.length ? [section('교내', 'school', '', sorted(school), true)] : []),
     ...groups(soon).map(([name, cs]) => section(name, subject(name).className, '', sorted(cs))),
     ...(later.length ? [section('여유 있는 대회', 'later', `, ${LATER}일 이상 남음`, later, true)] : []),
   ] : [el('p', { class: 'empty' }, data.contests.length ? '조건에 맞는 대회가 없어요. 과목이나 검색어를 바꿔 보세요.' : '아직 올라온 대회가 없어요.')]));
