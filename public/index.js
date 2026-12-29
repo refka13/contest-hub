@@ -35,10 +35,17 @@ function rank(c) {
   const won = [...c.award.matchAll(/([\d,]+(?:\.\d+)?)\s*(억|만)/g)].map(([, n, u]) => Number(n.replaceAll(',', '')) * (u === '억' ? 10000 : 1));
   return [grade, student ? 1 : 0, Math.max(0, ...won)];
 }
-function pick(contests) {
-  const open = contests.filter((c) => !c.starts_on || c.starts_on <= data.today).map((c) => [rank(c), c]);
-  open.sort(([a], [b]) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2]);
-  return open[0]?.[1];
+function byRank(x, y) {
+  const [a, b] = [rank(x), rank(y)];
+  return b[0] - a[0] || b[1] - a[1] || b[2] - a[2];
+}
+const pick = (contests) => contests.filter((c) => !c.starts_on || c.starts_on <= data.today).sort(byRank)[0];
+
+// 마감이 3일 안쪽이면 먼저(급한 순서), 나머지는 추천순입니다. 같으면 마감이 가까운 순서가 유지됩니다.
+const URGENT = 3;
+function sorted(contests) {
+  const urgent = contests.filter((c) => daysLeft(c.ends_on, data.today) <= URGENT);
+  return [...urgent, ...contests.filter((c) => !urgent.includes(c)).sort(byRank)];
 }
 
 // 장관상 같은 큰 상이 있으면 그것만 상장 모양으로 크게 보여 줍니다. 없을 때만 다른 상을 씁니다.
@@ -66,11 +73,11 @@ function render() {
   const category = $('category').value;
   const shown = data.contests.filter((c) => (!kind || c.kind === kind) && (!category || c.category === category)
     && (!word || `${c.title} ${c.host}`.toLowerCase().includes(word)));
-  $('count').textContent = shown.length ? `대회 ${shown.length}개, 과목마다 마감이 가까운 순서` : '';
+  $('count').textContent = shown.length ? `대회 ${shown.length}개, 과목마다 곧 마감되는 대회 먼저, 그다음은 추천순` : '';
   const later = shown.filter((c) => daysLeft(c.ends_on, data.today) >= LATER);
   const soon = shown.filter((c) => !later.includes(c));
   $('list').replaceChildren(...(shown.length ? [
-    ...groups(soon).map(([name, cs]) => section(name, subject(name).className, '', cs)),
+    ...groups(soon).map(([name, cs]) => section(name, subject(name).className, '', sorted(cs))),
     ...(later.length ? [section('아직 여유 있는 대회', 'later', `, ${LATER}일 이상 남았어요`, later)] : []),
   ] : [el('p', { class: 'empty' }, data.contests.length ? '조건에 맞는 대회가 없어요. 과목이나 검색어를 바꿔 보세요.' : '아직 올라온 대회가 없어요.')]));
 }
